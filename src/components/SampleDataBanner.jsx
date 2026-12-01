@@ -1,7 +1,6 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
-import { Sparkles, Users, ShieldAlert, X, Grid } from 'lucide-react';
+import { Info, X } from 'lucide-react';
 
 export const SampleDataBanner = () => {
   const { currentRole, switchRole, showDemoBanner, setShowDemoBanner } = useApp();
@@ -9,66 +8,43 @@ export const SampleDataBanner = () => {
   if (!showDemoBanner) return null;
 
   return (
-    <aside aria-label="Demo Environment Banner" className="bg-slate-900 text-slate-200 text-xs py-2 px-3 sm:px-4 border-b border-slate-800 transition-all z-50">
-      <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-center sm:text-left">
-          <span className="inline-flex items-center gap-1 bg-indigo-500/20 text-indigo-300 font-medium px-2 py-0.5 rounded border border-indigo-500/30">
-            <Sparkles className="w-3 h-3 text-indigo-400" />
-            Sample Environment
-          </span>
-          <span className="text-slate-300 hidden md:inline">
-            Interactive SaaS preview running on demonstration data. No real backend or database connected.
-          </span>
+    <aside
+      aria-label="Sample Data Notice"
+      className="bg-slate-50 text-slate-700 text-xs py-1.5 px-4 border-b border-slate-200"
+    >
+      <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2 min-w-0">
+          <Info className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+          <p className="truncate">
+            <span className="font-semibold text-slate-900">Sample Data</span>
+            <span className="hidden sm:inline text-slate-600">
+              {' '}— Demonstration preview only. No real backend or database connected.
+            </span>
+          </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Link
-            to="/portal"
-            className="inline-flex items-center gap-1 bg-indigo-600/90 hover:bg-indigo-600 text-white font-medium px-2 py-0.5 rounded text-[11px] transition-colors shadow-xs"
-            title="All 11 Working Links Hub"
+        <div className="flex items-center gap-2 shrink-0">
+          <label htmlFor="banner-role-select" className="text-slate-500 hidden sm:inline">
+            Role:
+          </label>
+          <select
+            id="banner-role-select"
+            value={currentRole}
+            onChange={(e) => switchRole(e.target.value)}
+            aria-label="Switch demo role"
+            className="text-xs font-medium text-slate-800 bg-white border border-slate-200 rounded px-2 py-0.5 hover:border-slate-300 focus:border-blue-600 cursor-pointer"
           >
-            <Grid className="w-3 h-3" />
-            <span>All 11 Links</span>
-          </Link>
-
-          <span className="text-slate-400 hidden lg:inline">Switch Role:</span>
-          <div className="inline-flex rounded-md p-0.5 bg-slate-800 border border-slate-700">
-            <button
-              onClick={() => switchRole('candidate')}
-              className={`px-2.5 py-1 text-xs rounded font-medium transition-colors ${
-                currentRole === 'candidate'
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Candidate
-            </button>
-            <button
-              onClick={() => switchRole('recruiter')}
-              className={`px-2.5 py-1 text-xs rounded font-medium transition-colors ${
-                currentRole === 'recruiter'
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Recruiter
-            </button>
-            <button
-              onClick={() => switchRole('admin')}
-              className={`px-2.5 py-1 text-xs rounded font-medium transition-colors ${
-                currentRole === 'admin'
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Admin
-            </button>
-          </div>
+            <option value="candidate">Candidate</option>
+            <option value="recruiter">Recruiter</option>
+            <option value="admin">Admin</option>
+          </select>
 
           <button
+            type="button"
             onClick={() => setShowDemoBanner(false)}
-            className="text-slate-400 hover:text-white p-1 ml-1 rounded hover:bg-slate-800 transition-colors"
-            title="Dismiss Demo Banner"
+            className="text-slate-500 hover:text-slate-900 p-1 rounded hover:bg-slate-200/70 transition-colors"
+            title="Dismiss notice"
+            aria-label="Dismiss sample data notice"
           >
             <X className="w-3.5 h-3.5" />
           </button>

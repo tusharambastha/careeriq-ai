@@ -1,36 +1,40 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import {
-  Compass,
   CheckCircle2,
   Lock,
   ArrowRight,
-  TrendingUp,
-  DollarSign,
-  GraduationCap,
-  Sparkles,
   Award,
   ChevronDown,
   ChevronUp,
   BookOpen,
-  Calendar
+  FileText,
+  MessageSquare,
+  Briefcase
 } from 'lucide-react';
-import { Badge } from '../components/Badge';
-import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Legend
-} from 'recharts';
 
 export const CareerRoadmapPage = () => {
   const { roadmap, addToast } = useApp();
   const [phases, setPhases] = useState(roadmap.phases);
-  const [expandedPhaseId, setExpandedPhaseId] = useState('ph-02');
+  const [expandedPhaseId, setExpandedPhaseId] = useState(
+    roadmap.phases.find((p) => p.status === 'in-progress')?.id || roadmap.phases[0]?.id
+  );
+
+  const completedCount = phases.filter((p) => p.status === 'completed').length;
+  const overallProgress =
+    phases.length > 0
+      ? Math.round(phases.reduce((sum, p) => sum + p.progress, 0) / phases.length)
+      : 0;
+
+  const activePhase =
+    phases.find((p) => p.status === 'in-progress') ||
+    phases.find((p) => p.status !== 'completed') ||
+    null;
+
+  const nextMilestone = phases.find(
+    (p) => p.id !== activePhase?.id && p.status !== 'completed'
+  );
 
   const togglePhaseComplete = (id) => {
     setPhases((prev) =>
@@ -47,146 +51,173 @@ export const CareerRoadmapPage = () => {
     );
   };
 
+  const getStatusBadge = (status) => {
+    switch (status) {
+      case 'completed':
+        return {
+          label: 'Completed',
+          classes: 'bg-emerald-50 text-emerald-700 border-emerald-200'
+        };
+      case 'in-progress':
+        return {
+          label: 'In Progress',
+          classes: 'bg-blue-50 text-blue-700 border-blue-200'
+        };
+      case 'upcoming':
+        return {
+          label: 'Upcoming',
+          classes: 'bg-slate-100 text-slate-700 border-slate-200'
+        };
+      default:
+        return {
+          label: 'Locked',
+          classes: 'bg-slate-100 text-slate-500 border-slate-200'
+        };
+    }
+  };
+
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-card flex flex-col md:flex-row md:items-center justify-between gap-4">
+      {/* 1. Header */}
+      <section className="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-              Staff Engineer Career Roadmap
-            </h1>
-            <Badge variant="indigo" size="sm">Milestone Intelligence</Badge>
-          </div>
-          <p className="text-xs text-slate-500 mt-1 max-w-2xl">
-            Personalized competency trajectory from Senior Engineer to Staff Platform & AI Architect based on 2,400+ tech promotions.
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+            Career Roadmap
+          </h1>
+          <p className="text-sm text-slate-600 mt-1 max-w-2xl">
+            Structured skill progression from {roadmap.currentRole} to {roadmap.targetRole}.
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="text-right">
-            <span className="text-[11px] text-slate-400 block font-medium">Estimated Timeframe</span>
-            <span className="text-xs font-bold text-slate-900">{roadmap.estimatedTimeToAchieve}</span>
-          </div>
+        <div className="text-xs bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2 shrink-0 self-start md:self-auto">
+          <span className="text-slate-500 block">Estimated Timeframe</span>
+          <span className="font-semibold text-slate-900">{roadmap.estimatedTimeToAchieve}</span>
         </div>
-      </div>
+      </section>
 
-      {/* Target Role & Salary Elevation Banner */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-card">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
-          {/* Current Role */}
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-              Current Baseline Role
-            </span>
-            <h3 className="font-bold text-sm text-slate-900">{roadmap.currentRole}</h3>
-            <div className="mt-2 text-xs text-slate-600 flex items-center justify-between">
-              <span>Median Base:</span>
-              <span className="font-bold text-slate-900">{roadmap.currentSalaryMedian}</span>
-            </div>
-          </div>
-
-          {/* Elevation Indicator */}
-          <div className="text-center flex flex-col items-center justify-center">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold mb-2">
-              <TrendingUp className="w-3.5 h-3.5 text-indigo-600" />
-              <span>+45% Total Comp Potential</span>
-            </div>
-            <div className="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden max-w-xs">
-              <div
-                className="bg-indigo-600 h-full rounded-full transition-all duration-500"
-                style={{ width: `${roadmap.overallReadinessScore}%` }}
-              />
-            </div>
-            <span className="text-xs font-semibold text-slate-600 mt-1.5">
-              Overall Staff Readiness: {roadmap.overallReadinessScore}%
-            </span>
-          </div>
-
-          {/* Target Role */}
-          <div className="p-4 rounded-xl bg-indigo-50/50 border border-indigo-200">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-700 block mb-1">
-              Target Staff Horizon
-            </span>
-            <h3 className="font-bold text-sm text-slate-900">{roadmap.targetRole}</h3>
-            <div className="mt-2 text-xs text-slate-600 flex items-center justify-between">
-              <span>Target Median Comp:</span>
-              <span className="font-bold text-emerald-600 text-sm">{roadmap.targetSalaryMedian}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Salary Progression Projection Chart */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-card">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+      {/* 2. Overall Progress */}
+      <section
+        aria-label="Overall Progress"
+        className="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 space-y-5"
+      >
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 pb-5 border-b border-slate-200">
           <div>
-            <h3 className="text-sm font-bold text-slate-900">Compensation Growth & Equity Trajectory</h3>
-            <p className="text-xs text-slate-500">Historical earnings vs modeled Staff/Principal bands</p>
+            <span className="text-xs text-slate-500 block">Readiness Score</span>
+            <span className="text-2xl font-bold text-slate-900 mt-0.5 block">
+              {roadmap.overallReadinessScore}%
+            </span>
           </div>
-          <Badge variant="indigo" size="sm">Modeled via Levels.fyi Data</Badge>
+
+          <div>
+            <span className="text-xs text-slate-500 block">Roadmap Progress</span>
+            <span className="text-2xl font-bold text-blue-700 mt-0.5 block">
+              {overallProgress}%
+            </span>
+          </div>
+
+          <div>
+            <span className="text-xs text-slate-500 block">Completed Milestones</span>
+            <span className="text-2xl font-bold text-slate-900 mt-0.5 block">
+              {completedCount} / {phases.length}
+            </span>
+          </div>
+
+          <div>
+            <span className="text-xs text-slate-500 block">Target Compensation</span>
+            <span className="text-lg font-bold text-slate-900 mt-1 block">
+              {roadmap.currentSalaryMedian} → {roadmap.targetSalaryMedian}
+            </span>
+          </div>
         </div>
 
-        <div className="h-64 w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={roadmap.salaryProgressionData} margin={{ top: 10, right: 30, left: 10, bottom: 0 }}>
-              <defs>
-                <linearGradient id="colorTotal" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#4f46e5" stopOpacity={0.25} />
-                  <stop offset="95%" stopColor="#4f46e5" stopOpacity={0.0} />
-                </linearGradient>
-                <linearGradient id="colorBase" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#059669" stopOpacity={0.2} />
-                  <stop offset="95%" stopColor="#059669" stopOpacity={0.0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-              <XAxis dataKey="year" stroke="#64748b" fontSize={11} tickLine={false} />
-              <YAxis
-                stroke="#64748b"
-                fontSize={11}
-                tickLine={false}
-                tickFormatter={(v) => `$${v / 1000}k`}
-              />
-              <Tooltip
-                formatter={(val) => [`$${val.toLocaleString()}`, 'Compensation']}
-                contentStyle={{
-                  backgroundColor: '#0f172a',
-                  borderRadius: '8px',
-                  border: 'none',
-                  color: '#fff',
-                  fontSize: '11px'
-                }}
-              />
-              <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
-              <Area
-                type="monotone"
-                dataKey="totalComp"
-                name="Total Comp (Base + Equity)"
-                stroke="#4f46e5"
-                strokeWidth={2}
-                fillOpacity={1}
-                fill="url(#colorTotal)"
-              />
-              <Area
-                type="monotone"
-                dataKey="base"
-                name="Base Salary"
-                stroke="#059669"
-                strokeWidth={2}
-                fillOpacity={1}
-                fill="url(#colorBase)"
-              />
-            </AreaChart>
-          </ResponsiveContainer>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-medium text-slate-700">Overall Milestone Completion</span>
+            <span className="font-semibold text-slate-900">{overallProgress}%</span>
+          </div>
+          <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-blue-600 rounded-full transition-all"
+              style={{ width: `${overallProgress}%` }}
+            />
+          </div>
         </div>
-      </div>
 
-      {/* 4-Phase Step-by-Step Milestones */}
-      <div className="space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-1">
+          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+            <span className="text-slate-500 block text-[11px]">Current Active Phase</span>
+            <span className="font-semibold text-slate-900 mt-0.5 block">
+              {activePhase ? `${activePhase.number}. ${activePhase.title}` : 'All phases completed'}
+            </span>
+          </div>
+          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+            <span className="text-slate-500 block text-[11px]">Next Milestone</span>
+            <span className="font-semibold text-slate-900 mt-0.5 block">
+              {nextMilestone
+                ? `${nextMilestone.number}. ${nextMilestone.title}`
+                : 'Target milestones complete'}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Current Learning Focus */}
+      {activePhase && (
+        <section
+          aria-label="Current Learning Focus"
+          className="bg-white rounded-xl border border-slate-200 border-l-4 border-l-blue-600 p-5 sm:p-6 space-y-4"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-blue-700">
+                Current Learning Focus · Phase {activePhase.number}
+              </span>
+              <h2 className="text-base font-bold text-slate-900 mt-0.5">
+                {activePhase.title}
+              </h2>
+              <p className="text-xs text-slate-600 mt-1">{activePhase.description}</p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => togglePhaseComplete(activePhase.id)}
+              className="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors shrink-0 self-start sm:self-center"
+            >
+              Mark Phase Complete
+            </button>
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-slate-600">{activePhase.duration}</span>
+              <span className="font-semibold text-blue-700">{activePhase.progress}%</span>
+            </div>
+            <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-blue-600 rounded-full"
+                style={{ width: `${activePhase.progress}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {activePhase.skillsGained.map((skill) => (
+              <span
+                key={skill}
+                className="text-xs bg-slate-50 border border-slate-200 text-slate-800 px-2.5 py-1 rounded-md"
+              >
+                {skill}
+              </span>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* 4. Roadmap Phases */}
+      <section aria-label="Roadmap Phases" className="space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold text-slate-900">Sequential Architectural Milestones</h3>
-          <span className="text-xs text-slate-500">Click to expand details</span>
+          <h2 className="text-base font-semibold text-slate-900">Roadmap Phases</h2>
+          <span className="text-xs text-slate-500">Select a phase to view details</span>
         </div>
 
         <div className="space-y-3">
@@ -195,53 +226,60 @@ export const CareerRoadmapPage = () => {
             const isCompleted = ph.status === 'completed';
             const isInProgress = ph.status === 'in-progress';
             const isLocked = ph.status === 'locked';
+            const badge = getStatusBadge(ph.status);
 
             return (
               <div
                 key={ph.id}
-                className={`bg-white rounded-2xl border transition-all overflow-hidden ${
-                  isExpanded ? 'border-indigo-600 shadow-card' : 'border-slate-200/90 shadow-card hover:border-slate-300'
+                className={`bg-white rounded-xl border overflow-hidden transition-colors ${
+                  isExpanded ? 'border-blue-600' : 'border-slate-200 hover:border-slate-300'
                 }`}
               >
-                <div
+                <button
+                  type="button"
                   onClick={() => setExpandedPhaseId(isExpanded ? null : ph.id)}
-                  className="p-5 flex items-start sm:items-center justify-between gap-4 cursor-pointer"
+                  className="w-full text-left p-4 sm:p-5 flex items-start sm:items-center justify-between gap-4"
                 >
-                  <div className="flex items-start sm:items-center gap-3.5">
+                  <div className="flex items-start sm:items-center gap-3.5 min-w-0">
                     <div
-                      className={`w-9 h-9 rounded-xl flex items-center justify-center font-mono font-bold text-xs shrink-0 ${
+                      className={`w-9 h-9 rounded-lg flex items-center justify-center font-semibold text-xs shrink-0 border ${
                         isCompleted
-                          ? 'bg-emerald-100 text-emerald-800'
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                           : isInProgress
-                          ? 'bg-indigo-600 text-white shadow-xs'
-                          : 'bg-slate-100 text-slate-400'
+                          ? 'bg-blue-600 text-white border-blue-600'
+                          : 'bg-slate-50 text-slate-500 border-slate-200'
                       }`}
                     >
-                      {isCompleted ? <CheckCircle2 className="w-5 h-5 text-emerald-600" /> : ph.number}
+                      {isCompleted ? (
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                      ) : isLocked ? (
+                        <Lock className="w-4 h-4 text-slate-400" />
+                      ) : (
+                        ph.number
+                      )}
                     </div>
 
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h4 className="text-sm font-bold text-slate-900">{ph.title}</h4>
-                        <Badge
-                          variant={
-                            isCompleted ? 'success' : isInProgress ? 'indigo' : isLocked ? 'default' : 'warning'
-                          }
-                          size="sm"
+                        <h3 className="text-sm font-semibold text-slate-900">{ph.title}</h3>
+                        <span
+                          className={`text-[11px] font-medium px-2 py-0.5 rounded-full border ${badge.classes}`}
                         >
-                          {ph.duration}
-                        </Badge>
+                          {badge.label}
+                        </span>
                       </div>
-                      <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">{ph.description}</p>
+                      <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">
+                        {ph.duration} · {ph.description}
+                      </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 shrink-0">
                     <div className="hidden sm:block text-right">
-                      <span className="text-xs font-bold text-slate-800">{ph.progress}%</span>
+                      <span className="text-xs font-semibold text-slate-800">{ph.progress}%</span>
                       <div className="w-20 bg-slate-100 h-1.5 rounded-full overflow-hidden mt-1">
                         <div
-                          className={`h-full ${isCompleted ? 'bg-emerald-500' : 'bg-indigo-600'}`}
+                          className={`h-full ${isCompleted ? 'bg-emerald-600' : 'bg-blue-600'}`}
                           style={{ width: `${ph.progress}%` }}
                         />
                       </div>
@@ -252,19 +290,21 @@ export const CareerRoadmapPage = () => {
                       <ChevronDown className="w-4 h-4 text-slate-400" />
                     )}
                   </div>
-                </div>
+                </button>
 
                 {isExpanded && (
-                  <div className="px-5 pb-5 pt-2 border-t border-slate-100 bg-slate-50/50 space-y-4 text-xs">
+                  <div className="px-4 sm:px-5 pb-5 pt-4 border-t border-slate-100 bg-slate-50/50 space-y-4 text-xs">
                     <p className="text-slate-700 leading-relaxed">{ph.description}</p>
 
                     <div>
-                      <span className="font-bold text-slate-800 block mb-1.5">Acquired Skills & Tools:</span>
+                      <span className="font-semibold text-slate-800 block mb-1.5">
+                        Skills & Topics Included
+                      </span>
                       <div className="flex flex-wrap gap-1.5">
                         {ph.skillsGained.map((sk) => (
                           <span
                             key={sk}
-                            className="bg-white border border-slate-200 px-2.5 py-1 rounded-md text-slate-700 font-medium text-[11px]"
+                            className="bg-white border border-slate-200 px-2.5 py-1 rounded-md text-slate-700 text-xs"
                           >
                             {sk}
                           </span>
@@ -273,7 +313,7 @@ export const CareerRoadmapPage = () => {
                     </div>
 
                     {ph.verifiedCredentials && (
-                      <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center gap-2 text-emerald-900 font-medium">
+                      <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center gap-2 text-emerald-800 font-medium">
                         <Award className="w-4 h-4 text-emerald-600 shrink-0" />
                         <span>{ph.verifiedCredentials}</span>
                       </div>
@@ -281,15 +321,25 @@ export const CareerRoadmapPage = () => {
 
                     {ph.recommendedCourses && (
                       <div>
-                        <span className="font-bold text-slate-800 block mb-2">High-ROI Recommended Courses:</span>
+                        <span className="font-semibold text-slate-800 block mb-2">
+                          Recommended Resources
+                        </span>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           {ph.recommendedCourses.map((c, idx) => (
-                            <div key={idx} className="p-3 bg-white border border-slate-200 rounded-xl">
-                              <div className="flex items-center justify-between text-[11px] text-slate-400 mb-1">
-                                <span>{c.provider}</span>
-                                <span>{c.hours} hours &bull; &star; {c.rating}</span>
+                            <div
+                              key={idx}
+                              className="p-3 bg-white border border-slate-200 rounded-lg"
+                            >
+                              <div className="flex items-center justify-between text-[11px] text-slate-500 mb-1">
+                                <span className="inline-flex items-center gap-1">
+                                  <BookOpen className="w-3 h-3 text-blue-600" />
+                                  {c.provider}
+                                </span>
+                                <span>
+                                  {c.hours} hrs · ★ {c.rating}
+                                </span>
                               </div>
-                              <p className="font-bold text-slate-900 text-xs">{c.title}</p>
+                              <p className="font-semibold text-slate-900 text-xs">{c.title}</p>
                             </div>
                           ))}
                         </div>
@@ -298,14 +348,15 @@ export const CareerRoadmapPage = () => {
 
                     <div className="pt-2 flex items-center justify-end">
                       <button
+                        type="button"
                         onClick={() => togglePhaseComplete(ph.id)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                        className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
                           isCompleted
-                            ? 'bg-slate-100 text-slate-600 border-slate-200'
-                            : 'bg-indigo-600 text-white border-indigo-600 hover:bg-indigo-700'
+                            ? 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                            : 'bg-blue-600 text-white border-blue-600 hover:bg-blue-700'
                         }`}
                       >
-                        {isCompleted ? 'Mark as In Progress' : 'Simulate Phase Completion'}
+                        {isCompleted ? 'Mark as In Progress' : 'Mark Phase Complete'}
                       </button>
                     </div>
                   </div>
@@ -314,7 +365,90 @@ export const CareerRoadmapPage = () => {
             );
           })}
         </div>
-      </div>
+      </section>
+
+      {/* 5. Skill Gap Recommendations */}
+      {roadmap.skillGaps && roadmap.skillGaps.length > 0 && (
+        <section
+          aria-label="Skill Recommendations"
+          className="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 space-y-4"
+        >
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">
+              Recommended Skill Focus Areas
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Current proficiency compared with target expectations for {roadmap.targetRole}.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {roadmap.skillGaps.map((gap) => (
+              <div
+                key={gap.skill}
+                className="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-2"
+              >
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold text-slate-900">{gap.skill}</span>
+                  <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
+                    {gap.importance} Priority
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-slate-600">
+                  <span>Current: {gap.current}%</span>
+                  <span>Target: {gap.required}%</span>
+                </div>
+                <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-blue-600 rounded-full"
+                    style={{ width: `${Math.min(100, Math.round((gap.current / gap.required) * 100))}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* 6. Next Actions */}
+      <section
+        aria-label="Next Actions"
+        className="bg-white rounded-xl border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+      >
+        <div>
+          <h2 className="text-sm font-semibold text-slate-900">Continue Your Preparation</h2>
+          <p className="text-xs text-slate-500">
+            Update your resume, rehearse interview questions, or browse matching jobs.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            to="/resume-analyzer"
+            className="px-3.5 py-2 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 text-xs font-semibold transition-colors inline-flex items-center gap-1.5"
+          >
+            <FileText className="w-3.5 h-3.5 text-slate-500" />
+            <span>Resume Analyzer</span>
+          </Link>
+
+          <Link
+            to="/interview-prep"
+            className="px-3.5 py-2 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 text-xs font-semibold transition-colors inline-flex items-center gap-1.5"
+          >
+            <MessageSquare className="w-3.5 h-3.5 text-slate-500" />
+            <span>Interview Prep</span>
+          </Link>
+
+          <Link
+            to="/jobs"
+            className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors inline-flex items-center gap-1.5"
+          >
+            <Briefcase className="w-3.5 h-3.5" />
+            <span>Find Jobs</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+      </section>
     </div>
   );
 };
