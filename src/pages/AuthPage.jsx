@@ -30,7 +30,7 @@ export const AuthPage = () => {
   const [fieldErrors, setFieldErrors] = useState({});
   const [formSuccess, setFormSuccess] = useState('');
 
-  const { registerAccount, loginAccount, addToast } = useApp();
+  const { registerAccount, loginAccount, switchRole, addToast } = useApp();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -184,7 +184,7 @@ export const AuthPage = () => {
               className={`py-2.5 rounded-lg font-semibold transition-all ${
                 !isSignUp
                   ? 'bg-indigo-600 text-white shadow-subtle'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-800 dark:text-slate-200'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
             >
               Sign In
@@ -195,7 +195,7 @@ export const AuthPage = () => {
               className={`py-2.5 rounded-lg font-semibold transition-all ${
                 isSignUp
                   ? 'bg-indigo-600 text-white shadow-subtle'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-800 dark:text-slate-200'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
             >
               Create Account
@@ -209,7 +209,25 @@ export const AuthPage = () => {
           )}
 
           {formError && (
-            <StatusNotice tone="error" role="alert">
+            <StatusNotice
+              tone="error"
+              role="alert"
+              action={
+                formError.includes('Unable to connect to CareerIQ backend') ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      switchRole('candidate');
+                      navigate('/dashboard');
+                      addToast('Opened CareerIQ in Demo Preview mode.', 'info');
+                    }}
+                    className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 dark:bg-[#090D18] dark:hover:bg-slate-800 dark:text-slate-200 dark:border-slate-700 text-xs font-semibold transition-colors whitespace-nowrap"
+                  >
+                    Open Demo Preview
+                  </button>
+                ) : null
+              }
+            >
               {formError}
             </StatusNotice>
           )}
