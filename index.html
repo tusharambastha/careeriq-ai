@@ -1,17 +1,36 @@
 <!doctype html>
-<html lang="en" class="h-full bg-slate-50 antialiased">
+<html lang="en" class="h-full antialiased">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234f46e5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 10v6M2 10l10-5 10 5-10 5z'/%3E%3Cpath d='M6 12v5c3 3 9 3 12 0v-5'/%3E%3C/svg%3E" />
+    <link rel="icon" type="image/jpeg" href="/careeriq-ai/careeriq-logo.jpg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function () {
+        try {
+          var mode = localStorage.getItem('careeriq_theme_mode') || 'default';
+          if (mode !== 'default' && mode !== 'light' && mode !== 'dark') {
+            mode = 'default';
+          }
+          var root = document.documentElement;
+          root.setAttribute('data-theme', mode);
+          if (mode === 'dark') {
+            root.classList.add('dark');
+            root.style.colorScheme = 'dark';
+          } else {
+            root.classList.remove('dark');
+            root.style.colorScheme = 'light';
+          }
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <title>CareerIQ AI — AI Recruitment & Career Intelligence Platform</title>
-    <script type="module" crossorigin src="/careeriq-ai/assets/index-rttySCsW.js"></script>
-    <link rel="stylesheet" crossorigin href="/careeriq-ai/assets/index-Ckj1wmol.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <title>CareerIQ — AI Recruitment & Career Intelligence Platform</title>
+    <script type="module" crossorigin src="/careeriq-ai/assets/index-Cf7Ccp5M.js"></script>
+    <link rel="stylesheet" crossorigin href="/careeriq-ai/assets/index-ntX7JdhP.css">
   </head>
-  <body class="h-full text-slate-800 bg-[#f8fafc] font-sans selection:bg-indigo-100 selection:text-indigo-900">
+  <body class="h-full bg-slate-50 dark:bg-[#070B14] text-slate-800 dark:text-slate-200 font-sans selection:bg-indigo-500/20 dark:selection:bg-indigo-500/30 selection:text-indigo-900 dark:selection:text-indigo-100">
     <div id="root" class="min-h-full flex flex-col"></div>
   </body>
 </html>
