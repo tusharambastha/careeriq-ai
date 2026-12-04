@@ -1,38 +1,50 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
-import { Info, X } from 'lucide-react';
+import { Sparkles, Eye, X } from 'lucide-react';
 
 export const SampleDataBanner = () => {
-  const { currentRole, switchRole, showDemoBanner, setShowDemoBanner } = useApp();
+  const { currentRole, switchRole, showDemoBanner, setShowDemoBanner, isAuthenticated } = useApp();
 
   if (!showDemoBanner) return null;
 
   return (
     <aside
-      aria-label="Sample Data Notice"
-      className="bg-slate-50 text-slate-700 text-xs py-1.5 px-4 border-b border-slate-200"
+      aria-label="Workspace Status Notice"
+      className={`text-xs py-1.5 px-4 border-b transition-colors ${
+        isAuthenticated
+          ? 'bg-emerald-50 text-emerald-900 border-emerald-200/80 dark:bg-emerald-950/35 dark:text-emerald-200 dark:border-emerald-500/20'
+          : 'bg-indigo-50/80 text-slate-700 border-indigo-100 dark:bg-indigo-950/40 dark:text-slate-300 dark:border-slate-800/80'
+      }`}
     >
       <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
-          <Info className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+          {isAuthenticated ? (
+            <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+          ) : (
+            <Eye className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+          )}
           <p className="truncate">
-            <span className="font-semibold text-slate-900">Sample Data</span>
-            <span className="hidden sm:inline text-slate-600">
-              {' '}— Demonstration preview only. No real backend or database connected.
+            <span className="font-semibold text-slate-900 dark:text-white">
+              {isAuthenticated ? 'Live Workspace' : 'Demo Preview Mode'}
+            </span>
+            <span className="hidden sm:inline text-slate-600 dark:text-slate-400">
+              {isAuthenticated
+                ? ' — Core modules persist to PostgreSQL; Application Tracker, Recruiter & Admin views showcase sample data.'
+                : ' — Browsing sample workspace data. Sign in to connect PostgreSQL persistence and Gemini AI.'}
             </span>
           </p>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <label htmlFor="banner-role-select" className="text-slate-500 hidden sm:inline">
-            Role:
+          <label htmlFor="banner-role-select" className="text-slate-500 dark:text-slate-400 hidden sm:inline">
+            View:
           </label>
           <select
             id="banner-role-select"
             value={currentRole}
             onChange={(e) => switchRole(e.target.value)}
             aria-label="Switch demo role"
-            className="text-xs font-medium text-slate-800 bg-white border border-slate-200 rounded px-2 py-0.5 hover:border-slate-300 focus:border-blue-600 cursor-pointer"
+            className="text-xs font-medium text-slate-800 dark:text-slate-200 bg-white dark:bg-[#090D18] border border-slate-200 dark:border-slate-700/80 rounded-lg px-2 py-0.5 hover:border-slate-300 dark:hover:border-slate-600 focus:border-indigo-500 cursor-pointer"
           >
             <option value="candidate">Candidate</option>
             <option value="recruiter">Recruiter</option>
@@ -42,7 +54,7 @@ export const SampleDataBanner = () => {
           <button
             type="button"
             onClick={() => setShowDemoBanner(false)}
-            className="text-slate-500 hover:text-slate-900 p-1 rounded hover:bg-slate-200/70 transition-colors"
+            className="text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white p-1 rounded-md hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
             title="Dismiss notice"
             aria-label="Dismiss sample data notice"
           >

@@ -20,33 +20,32 @@ export const Modal = ({ isOpen, onClose, title, subtitle, children, maxWidth = '
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto">
-      {/* Backdrop */}
-      <div 
-        className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"
+      <div
+        className="fixed inset-0 bg-slate-900/50 dark:bg-[#02050D]/75 backdrop-blur-sm transition-opacity"
         onClick={onClose}
       />
 
-      <div className="min-h-full flex items-center justify-center p-4 text-center sm:p-0">
-        <div 
-          className={`relative transform overflow-hidden rounded-2xl bg-white text-left shadow-2xl transition-all sm:my-8 w-full ${maxWidth} border border-slate-200`}
+      <div className="min-h-full flex items-center justify-center p-4 text-center">
+        <div
+          className={`relative transform overflow-hidden rounded-2xl bg-white dark:bg-[#0F1629] text-left shadow-popover transition-all sm:my-8 w-full ${maxWidth} border border-slate-200 dark:border-slate-700/80`}
           onClick={(e) => e.stopPropagation()}
         >
-          {/* Header */}
-          <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+          <div className="flex items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 px-6 py-4 bg-slate-50 dark:bg-[#121B32]">
             <div>
-              <h3 className="text-lg font-semibold text-slate-900">{title}</h3>
-              {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
+              <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">{title}</h3>
+              {subtitle && <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{subtitle}</p>}
             </div>
             <button
+              type="button"
               onClick={onClose}
-              className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors"
+              aria-label="Close modal"
+              className="rounded-lg p-1.5 text-slate-500 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-white/10 hover:text-slate-900 dark:hover:text-white transition-colors"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
 
-          {/* Body */}
-          <div className="px-6 py-5 max-h-[80vh] overflow-y-auto">
+          <div className="px-6 py-5 max-h-[80vh] overflow-y-auto text-slate-800 dark:text-slate-200">
             {children}
           </div>
         </div>

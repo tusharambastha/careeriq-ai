@@ -1,75 +1,135 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Sparkles, Shield, Cpu, ExternalLink } from 'lucide-react';
-import { SAMPLE_ENVIRONMENT_NOTICE } from '../data/mockData';
+import { ShieldCheck, Database, Cpu } from 'lucide-react';
+import careerIqLogo from '../assets/careeriq-logo.jpg';
 
 export const Footer = () => {
   return (
-    <footer className="bg-white border-t border-slate-200 mt-auto">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
-          <div className="md:col-span-1 space-y-3">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white">
-                <Sparkles className="w-4 h-4" />
+    <footer className="bg-slate-100/80 dark:bg-[#060911] border-t border-slate-200 dark:border-white/[0.08] mt-auto transition-colors">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-9">
+          <div className="md:col-span-1 space-y-3.5">
+            <Link to="/" className="inline-flex items-center gap-2.5">
+              <div className="bg-white rounded-lg p-0.5 ring-1 ring-slate-200 dark:ring-white/20 shrink-0">
+                <img
+                  src={careerIqLogo}
+                  alt="CareerIQ"
+                  className="h-9 w-auto object-contain rounded-md"
+                />
               </div>
-              <span className="font-bold text-base tracking-tight text-slate-900">CareerIQ AI</span>
-            </div>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              AI Recruitment & Career Intelligence Platform bridging talent matching, ATS resume optimization, and high-stakes interview readiness.
+              <span className="font-display font-bold text-lg tracking-tight text-slate-900 dark:text-white">
+                Career<span className="text-indigo-600 dark:text-indigo-400">IQ</span>
+              </span>
+            </Link>
+            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+              AI Recruitment &amp; Career Intelligence Platform combining PDF resume evaluation, job matching, career roadmaps, and interview preparation.
             </p>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-100 text-slate-600 text-[11px] font-medium border border-slate-200">
-              <Shield className="w-3.5 h-3.5 text-emerald-600" />
-              SOC2 Type II & GDPR Compliant
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 text-[11px] font-semibold border dark:border-emerald-500/25">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              Stateless HS256 JWT Security
             </div>
           </div>
 
           <div>
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-900 mb-3">Candidate Intelligence</h4>
-            <ul className="space-y-2 text-xs text-slate-600">
-              <li><Link to="/resume-analyzer" className="hover:text-indigo-600 transition-colors">AI Resume Analyzer & ATS Score</Link></li>
-              <li><Link to="/jobs" className="hover:text-indigo-600 transition-colors">Semantic Job Matching</Link></li>
-              <li><Link to="/applications" className="hover:text-indigo-600 transition-colors">Application Pipeline Tracker</Link></li>
-              <li><Link to="/interview-prep" className="hover:text-indigo-600 transition-colors">STAR AI Interview Preparation</Link></li>
-              <li><Link to="/career-roadmap" className="hover:text-indigo-600 transition-colors">Staff Engineering Roadmap</Link></li>
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-slate-200 mb-3.5">
+              Candidate Intelligence
+            </h4>
+            <ul className="space-y-2.5 text-xs text-slate-600 dark:text-slate-400">
+              <li>
+                <Link to="/resume-analyzer" className="hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors">
+                  AI Resume Checker &amp; Score
+                </Link>
+              </li>
+              <li>
+                <Link to="/jobs" className="hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors">
+                  AI Job Matching
+                </Link>
+              </li>
+              <li>
+                <Link to="/career-roadmap" className="hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors">
+                  Career Roadmap Builder
+                </Link>
+              </li>
+              <li>
+                <Link to="/interview-prep" className="hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors">
+                  Interview Preparation Studio
+                </Link>
+              </li>
+              <li>
+                <Link to="/applications" className="hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors">
+                  Application Tracker (Sample)
+                </Link>
+              </li>
             </ul>
           </div>
 
           <div>
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-900 mb-3">Enterprise & Recruiters</h4>
-            <ul className="space-y-2 text-xs text-slate-600">
-              <li><Link to="/recruiter-dashboard" className="hover:text-indigo-600 transition-colors">Recruiter Command Center</Link></li>
-              <li><Link to="/candidate-search" className="hover:text-indigo-600 transition-colors">Candidate Search & Comparison</Link></li>
-              <li><Link to="/admin-dashboard" className="hover:text-indigo-600 transition-colors">Platform Telemetry & AI Quota</Link></li>
-              <li><span className="text-slate-400">Greenhouse / Lever API Sync (Mock)</span></li>
-              <li><span className="text-slate-400">Custom Evaluation Rubrics</span></li>
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-slate-200 mb-3.5">
+              Workspace &amp; Sample Views
+            </h4>
+            <ul className="space-y-2.5 text-xs text-slate-600 dark:text-slate-400">
+              <li>
+                <Link to="/dashboard" className="hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors">
+                  Candidate Dashboard
+                </Link>
+              </li>
+              <li>
+                <Link to="/recruiter-dashboard" className="hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors">
+                  Recruiter Dashboard (Sample)
+                </Link>
+              </li>
+              <li>
+                <Link to="/candidate-search" className="hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors">
+                  Candidate Search (Sample)
+                </Link>
+              </li>
+              <li>
+                <Link to="/admin-dashboard" className="hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors">
+                  Admin Operations (Sample)
+                </Link>
+              </li>
+              <li>
+                <Link to="/portal" className="hover:text-indigo-600 dark:hover:text-indigo-300 transition-colors">
+                  All Modules Directory
+                </Link>
+              </li>
             </ul>
           </div>
 
           <div>
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-900 mb-3">Prototype Disclosure</h4>
-            <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-[11px] text-slate-500 space-y-2">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-slate-200 mb-3.5">
+              Platform Architecture
+            </h4>
+            <div className="bg-white dark:bg-[#0D1322] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 text-[11px] text-slate-600 dark:text-slate-400 space-y-2.5 leading-relaxed">
+              <div className="flex items-center gap-1.5 text-slate-900 dark:text-slate-200 font-semibold">
+                <Database className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span>PostgreSQL + Spring Boot 4</span>
+              </div>
               <p>
-                <strong>Sample Platform:</strong> All company names, candidate records, scores, and chart metrics are synthesized demonstration data.
+                Auth, Resume Analysis, Job Matching, Career Roadmap, and Interview Prep persist to PostgreSQL. Recruiter, Tracker, and Admin pages showcase sample data.
               </p>
-              <div className="flex items-center gap-1 text-indigo-600 font-medium">
-                <Cpu className="w-3.5 h-3.5" />
-                <span>Simulated AI Engine</span>
+              <div className="flex items-center gap-1.5 text-indigo-700 dark:text-indigo-300 font-semibold">
+                <Cpu className="w-3.5 h-3.5 shrink-0" />
+                <span>Google Gemini AI + Fallbacks</span>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-          <div>
-            &copy; {new Date().getFullYear()} CareerIQ AI Technologies Inc. All rights reserved.
-          </div>
+        <div className="pt-6 border-t border-slate-200 dark:border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+          <div>&copy; {new Date().getFullYear()} CareerIQ Platform. Academic &amp; Portfolio Project.</div>
           <div className="flex items-center gap-4 text-xs">
-            <Link to="/login" className="hover:text-slate-800">Demo Sign In</Link>
-            <span className="text-slate-300">&bull;</span>
-            <Link to="/dashboard" className="hover:text-slate-800">Candidate View</Link>
-            <span className="text-slate-300">&bull;</span>
-            <Link to="/recruiter-dashboard" className="hover:text-slate-800">Recruiter View</Link>
+            <Link to="/login" className="hover:text-slate-900 dark:hover:text-slate-200 transition-colors">
+              Sign In
+            </Link>
+            <span className="text-slate-300 dark:text-slate-700">&bull;</span>
+            <Link to="/dashboard" className="hover:text-slate-900 dark:hover:text-slate-200 transition-colors">
+              Candidate Workspace
+            </Link>
+            <span className="text-slate-300 dark:text-slate-700">&bull;</span>
+            <Link to="/portal" className="hover:text-slate-900 dark:hover:text-slate-200 transition-colors">
+              Module Directory
+            </Link>
           </div>
         </div>
       </div>

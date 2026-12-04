@@ -1,16 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { StatusNotice } from '../components/ui/DesignSystem';
 import {
   Lock,
   Mail,
   User,
-  Building,
   ArrowRight,
-  AlertCircle,
   CheckCircle2,
   Eye,
-  EyeOff
+  EyeOff,
+  Sparkles,
 } from 'lucide-react';
 
 export const AuthPage = () => {
@@ -20,16 +20,17 @@ export const AuthPage = () => {
     location.pathname === '/register' || searchParams.get('mode') === 'signup';
 
   const [isSignUp, setIsSignUp] = useState(initialIsSignUp);
-  const [selectedRole, setSelectedRole] = useState('candidate');
+  const [selectedRole, setSelectedRole] = useState('CANDIDATE');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [company, setCompany] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [formError, setFormError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [formSuccess, setFormSuccess] = useState('');
 
-  const { switchRole, addToast } = useApp();
+  const { registerAccount, loginAccount, addToast } = useApp();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -37,136 +38,153 @@ export const AuthPage = () => {
       location.pathname === '/register' || searchParams.get('mode') === 'signup';
     setIsSignUp(shouldBeSignUp);
     setFormError('');
+    setFieldErrors({});
   }, [location.pathname, searchParams]);
-
-  // Quick autofill buttons for immediate demo testing
-  const autofillDemoUser = (role) => {
-    setSelectedRole(role);
-    setFormError('');
-    if (role === 'candidate') {
-      setEmail('alex.chen@example.com');
-      setPassword('demoSecure2026!');
-      setFullName('Alex Chen');
-    } else if (role === 'recruiter') {
-      setEmail('s.jenkins@apexscale.demo');
-      setPassword('recruiterApex2026!');
-      setFullName('Sarah Jenkins');
-      setCompany('Apex Scale Partners');
-    } else {
-      setEmail('admin@careeriq.demo');
-      setPassword('adminMasterPass2026!');
-      setFullName('Devlin Marcus');
-    }
-  };
 
   const handleModeSwitch = (signUpMode) => {
     setIsSignUp(signUpMode);
     setFormError('');
+    setFieldErrors({});
+    setFormSuccess('');
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    setFormError('');
+  const validateForm = () => {
+    const errors = {};
+    const trimmedEmail = email.trim();
 
-    if (!email.trim() || !password || (isSignUp && !fullName.trim())) {
-      setFormError('Please fill in all required fields.');
-      return;
+    if (isSignUp && !fullName.trim()) {
+      errors.fullName = 'Full name is required.';
     }
 
-    if (password.length < 6) {
-      setFormError('Password must contain at least 6 characters.');
+    if (!trimmedEmail) {
+      errors.email = 'Email address is required.';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      errors.email = 'Please enter a valid email address.';
+    }
+
+    if (!password) {
+      errors.password = 'Password is required.';
+    } else if (isSignUp && password.length < 8) {
+      errors.password = 'Password must be at least 8 characters long.';
+    }
+
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setFormError(Object.values(errors)[0]);
+      return false;
+    }
+    return true;
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setFormError('');
+    setFieldErrors({});
+    setFormSuccess('');
+
+    if (!validateForm()) {
       return;
     }
 
     setIsLoading(true);
 
-    // Simulate authentication delay
-    setTimeout(() => {
-      setIsLoading(false);
-      switchRole(selectedRole);
-
+    try {
       if (isSignUp) {
-        addToast(`Account created successfully as ${selectedRole.toUpperCase()}!`, 'success');
-      } else {
-        addToast(`Signed in successfully as ${selectedRole.toUpperCase()}.`, 'success');
-      }
+        const created = await registerAccount({
+          fullName,
+          email,
+          password,
+          role: selectedRole,
+        });
 
-      if (selectedRole === 'candidate') {
-        navigate('/dashboard');
-      } else if (selectedRole === 'recruiter') {
-        navigate('/recruiter-dashboard');
+        const successMsg =
+          created?.message || 'Registration successful! Please sign in with your new account.';
+        setFormSuccess(`${successMsg} You can now sign in with ${created?.email || email.trim()}.`);
+        setPassword('');
+        setIsSignUp(false);
+        addToast('Account created successfully! Please sign in.', 'success');
       } else {
-        navigate('/admin-dashboard');
+        const session = await loginAccount({ email, password });
+        addToast(`Welcome back, ${session.fullName}!`, 'success');
+
+        if ((session.role || '').toUpperCase() === 'RECRUITER') {
+          navigate('/recruiter-dashboard');
+        } else {
+          navigate('/dashboard');
+        }
       }
-    }, 1000);
+    } catch (err) {
+      if (err.fieldErrors) {
+        setFieldErrors(err.fieldErrors);
+      }
+      const message =
+        err.message ||
+        (isSignUp ? 'Registration failed. Please try again.' : 'Sign in failed. Please try again.');
+      setFormError(message);
+      addToast(message, 'error');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const platformHighlights = [
-    'Review resume ATS formatting and keyword suggestions (simulated)',
-    'Filter matched job opportunities and track application stages',
-    'Follow career roadmap milestones and practice STAR interview prompts',
-    'Compare candidates side by side in the Recruiter workspace'
+    'PDF resume text extraction and Gemini AI ATS scoring persisted to PostgreSQL',
+    'AI job matching with matched/missing skill breakdowns and save/apply state',
+    'Personalized career roadmaps with milestones and task progress tracking',
+    'Timed interview preparation across 6 categories with Gemini evaluation',
   ];
 
   return (
-    <div className="min-h-[calc(100vh-110px)] bg-slate-50 py-10 sm:py-14 px-4 sm:px-6 lg:px-8 flex items-center">
-      <div className="max-w-5xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left Column: CareerIQ Overview */}
-        <div className="lg:col-span-5 space-y-5 lg:pt-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold text-sm">
-              CI
-            </div>
-            <span className="text-lg font-bold tracking-tight text-slate-900">CareerIQ</span>
+    <div className="min-h-[calc(100vh-110px)] py-12 sm:py-16 px-4 sm:px-6 lg:px-8 flex items-center">
+      <div className="max-w-5xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+        <div className="lg:col-span-5 space-y-6 lg:pt-4">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-200 dark:border-indigo-500/30 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+            <Sparkles className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+            <span>CareerIQ Workspace Access</span>
           </div>
 
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 leading-snug">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">
               {isSignUp
-                ? 'Create your demo workspace account'
+                ? 'Create your CareerIQ account'
                 : 'Sign in to your CareerIQ workspace'}
             </h1>
-            <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-              Access candidate preparation tools, recruiter candidate search, or platform administration using sample demonstration profiles.
+            <p className="text-sm text-slate-600 dark:text-slate-400 mt-2.5 leading-relaxed">
+              {isSignUp
+                ? 'Register with PostgreSQL-backed authentication and BCrypt security to unlock live AI features.'
+                : 'Authenticate with your registered email and password to load your saved resumes, matches, and roadmap.'}
             </p>
           </div>
 
-          <ul className="space-y-2.5 text-xs text-slate-700 pt-1">
+          <ul className="space-y-3 text-xs sm:text-sm text-slate-700 dark:text-slate-300 pt-1">
             {platformHighlights.map((item) => (
-              <li key={item} className="flex items-start gap-2">
-                <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+              <li key={item} className="flex items-start gap-2.5">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                 <span>{item}</span>
               </li>
             ))}
           </ul>
 
-          <div className="p-3.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-600 leading-relaxed">
-            <strong className="text-slate-900 block mb-0.5">Demonstration Mode</strong>
-            Authentication is simulated locally in your browser. No real credentials or personal data are stored or transmitted.
-          </div>
-
-          <div className="flex items-center gap-4 text-xs">
-            <Link to="/" className="text-blue-600 hover:underline font-medium">
-              Back to Home
+          <div className="flex items-center gap-4 text-xs pt-3 border-t border-slate-200 dark:border-slate-800">
+            <Link to="/" className="text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 hover:underline font-semibold">
+              &larr; Back to Home
             </Link>
-            <span className="text-slate-300">·</span>
-            <Link to="/portal" className="text-slate-600 hover:text-slate-900 font-medium">
-              All Demo Pages
+            <span className="text-slate-700">&middot;</span>
+            <Link to="/portal" className="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-medium">
+              Browse All Modules
             </Link>
           </div>
         </div>
 
-        {/* Right Column: Authentication Card */}
-        <div className="lg:col-span-7 bg-white rounded-xl border border-slate-200 p-6 sm:p-8 space-y-6">
-          {/* Active Mode Tabs */}
-          <div className="grid grid-cols-2 bg-slate-100 p-1 rounded-lg border border-slate-200 text-xs">
+        <div className="lg:col-span-7 bg-white dark:bg-[#0F1629]/95 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-popover p-6 sm:p-8 space-y-6">
+          <div className="grid grid-cols-2 bg-slate-50 dark:bg-[#090D18] p-1 rounded-xl border border-slate-200 dark:border-slate-800 text-xs">
             <button
               type="button"
               onClick={() => handleModeSwitch(false)}
-              className={`py-2 rounded-md font-semibold transition-colors ${
+              className={`py-2.5 rounded-lg font-semibold transition-all ${
                 !isSignUp
-                  ? 'bg-white text-blue-700'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-indigo-600 text-white shadow-subtle'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-800 dark:text-slate-200'
               }`}
             >
               Sign In
@@ -174,222 +192,149 @@ export const AuthPage = () => {
             <button
               type="button"
               onClick={() => handleModeSwitch(true)}
-              className={`py-2 rounded-md font-semibold transition-colors ${
+              className={`py-2.5 rounded-lg font-semibold transition-all ${
                 isSignUp
-                  ? 'bg-white text-blue-700'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-indigo-600 text-white shadow-subtle'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-800 dark:text-slate-200'
               }`}
             >
               Create Account
             </button>
           </div>
 
-          {/* 1-Click Demo Profiles */}
-          <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 text-xs space-y-2">
-            <span className="font-semibold text-slate-800 block">
-              Quick Demo Autofill (Sample Profiles)
-            </span>
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={() => autofillDemoUser('candidate')}
-                className={`p-2 rounded-md text-left border transition-colors ${
-                  selectedRole === 'candidate' && email.includes('alex')
-                    ? 'bg-blue-50 border-blue-600 text-blue-900'
-                    : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
-                }`}
-              >
-                <div className="text-[11px] font-semibold">Candidate</div>
-                <div className="text-[11px] text-slate-500 truncate">Alex Chen</div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => autofillDemoUser('recruiter')}
-                className={`p-2 rounded-md text-left border transition-colors ${
-                  selectedRole === 'recruiter' && email.includes('jenkins')
-                    ? 'bg-blue-50 border-blue-600 text-blue-900'
-                    : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
-                }`}
-              >
-                <div className="text-[11px] font-semibold">Recruiter</div>
-                <div className="text-[11px] text-slate-500 truncate">Sarah Jenkins</div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => autofillDemoUser('admin')}
-                className={`p-2 rounded-md text-left border transition-colors ${
-                  selectedRole === 'admin' && email.includes('admin')
-                    ? 'bg-blue-50 border-blue-600 text-blue-900'
-                    : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
-                }`}
-              >
-                <div className="text-[11px] font-semibold">Admin</div>
-                <div className="text-[11px] text-slate-500 truncate">Devlin Marcus</div>
-              </button>
-            </div>
-          </div>
-
-          {formError && (
-            <div
-              role="alert"
-              className="p-3 rounded-lg bg-rose-50 border border-rose-200 flex items-center gap-2 text-xs text-rose-700"
-            >
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{formError}</span>
-            </div>
+          {formSuccess && (
+            <StatusNotice tone="success" role="status">
+              {formSuccess}
+            </StatusNotice>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Role Selection */}
-            <div>
-              <span className="block text-xs font-semibold text-slate-700 mb-2">
-                Workspace Role
-              </span>
-              <div className="grid grid-cols-3 gap-2">
-                {[
-                  { id: 'candidate', label: 'Candidate' },
-                  { id: 'recruiter', label: 'Recruiter' },
-                  { id: 'admin', label: 'Admin' }
-                ].map((r) => (
-                  <button
-                    key={r.id}
-                    type="button"
-                    onClick={() => setSelectedRole(r.id)}
-                    className={`py-2 text-xs rounded-lg font-medium border text-center transition-colors ${
-                      selectedRole === r.id
-                        ? 'border-blue-600 bg-blue-50 text-blue-700 font-semibold'
-                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                    }`}
-                  >
-                    {r.label}
-                  </button>
-                ))}
+          {formError && (
+            <StatusNotice tone="error" role="alert">
+              {formError}
+            </StatusNotice>
+          )}
+
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
+            {isSignUp && (
+              <div>
+                <span className="ciq-label">Account Role</span>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {[
+                    { id: 'CANDIDATE', label: 'Candidate' },
+                    { id: 'RECRUITER', label: 'Recruiter' },
+                  ].map((r) => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => setSelectedRole(r.id)}
+                      className={`py-2.5 text-xs rounded-xl font-semibold border text-center transition-colors ${
+                        selectedRole === r.id
+                          ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-500/15 text-indigo-900 dark:text-indigo-200'
+                          : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#090D18] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-800 dark:text-slate-200 hover:border-slate-300 dark:border-slate-700'
+                      }`}
+                    >
+                      {r.label}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
             {isSignUp && (
               <div>
-                <label
-                  htmlFor="auth-full-name"
-                  className="block text-xs font-medium text-slate-700 mb-1"
-                >
+                <label htmlFor="auth-full-name" className="ciq-label">
                   Full Name *
                 </label>
                 <div className="relative">
-                  <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <User className="w-4 h-4 text-slate-500 dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     id="auth-full-name"
                     type="text"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    placeholder="e.g. Alex Chen"
-                    className="w-full pl-9 pr-3 py-2 text-xs border border-slate-300 rounded-lg focus:border-blue-600 focus:ring-1 focus:ring-blue-600 bg-white text-slate-900"
+                    placeholder="e.g. Tushar Ambastha"
+                    className={`w-full pl-10 pr-3.5 py-2.5 text-sm border rounded-xl bg-slate-50 dark:bg-[#090D18] text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:text-slate-400 transition-colors focus:ring-2 ${
+                      fieldErrors.fullName
+                        ? 'border-rose-500/70 focus:border-rose-500 focus:ring-rose-500/20'
+                        : 'border-slate-200 dark:border-slate-800 focus:border-indigo-500 focus:ring-indigo-500/20'
+                    }`}
                   />
                 </div>
-              </div>
-            )}
-
-            {isSignUp && selectedRole === 'recruiter' && (
-              <div>
-                <label
-                  htmlFor="auth-company"
-                  className="block text-xs font-medium text-slate-700 mb-1"
-                >
-                  Company / Organization
-                </label>
-                <div className="relative">
-                  <Building className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    id="auth-company"
-                    type="text"
-                    value={company}
-                    onChange={(e) => setCompany(e.target.value)}
-                    placeholder="e.g. Apex Scale Partners"
-                    className="w-full pl-9 pr-3 py-2 text-xs border border-slate-300 rounded-lg focus:border-blue-600 focus:ring-1 focus:ring-blue-600 bg-white text-slate-900"
-                  />
-                </div>
+                {fieldErrors.fullName && (
+                  <p className="text-[11px] text-rose-600 dark:text-rose-400 mt-1 font-medium">
+                    {fieldErrors.fullName}
+                  </p>
+                )}
               </div>
             )}
 
             <div>
-              <label
-                htmlFor="auth-email"
-                className="block text-xs font-medium text-slate-700 mb-1"
-              >
+              <label htmlFor="auth-email" className="ciq-label">
                 Email Address *
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Mail className="w-4 h-4 text-slate-500 dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   id="auth-email"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@example.com"
-                  className="w-full pl-9 pr-3 py-2 text-xs border border-slate-300 rounded-lg focus:border-blue-600 focus:ring-1 focus:ring-blue-600 bg-white text-slate-900"
+                  className={`w-full pl-10 pr-3.5 py-2.5 text-sm border rounded-xl bg-slate-50 dark:bg-[#090D18] text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:text-slate-400 transition-colors focus:ring-2 ${
+                    fieldErrors.email
+                      ? 'border-rose-500/70 focus:border-rose-500 focus:ring-rose-500/20'
+                      : 'border-slate-200 dark:border-slate-800 focus:border-indigo-500 focus:ring-indigo-500/20'
+                  }`}
                 />
               </div>
+              {fieldErrors.email && (
+                <p className="text-[11px] text-rose-600 dark:text-rose-400 mt-1 font-medium">{fieldErrors.email}</p>
+              )}
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-1">
-                <label
-                  htmlFor="auth-password"
-                  className="text-xs font-medium text-slate-700"
-                >
-                  Password *
-                </label>
-                {!isSignUp && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      addToast(
-                        'Demo mode: you can use any 6-character password or use the 1-click demo profiles above.',
-                        'info'
-                      )
-                    }
-                    className="text-[11px] text-blue-600 hover:underline font-medium"
-                  >
-                    Forgot password?
-                  </button>
-                )}
-              </div>
+              <label htmlFor="auth-password" className="ciq-label">
+                Password *
+              </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Lock className="w-4 h-4 text-slate-500 dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   id="auth-password"
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Minimum 6 characters"
-                  className="w-full pl-9 pr-9 py-2 text-xs border border-slate-300 rounded-lg focus:border-blue-600 focus:ring-1 focus:ring-blue-600 bg-white text-slate-900"
+                  placeholder={isSignUp ? 'Minimum 8 characters' : 'Enter your password'}
+                  className={`w-full pl-10 pr-10 py-2.5 text-sm border rounded-xl bg-slate-50 dark:bg-[#090D18] text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:text-slate-400 transition-colors focus:ring-2 ${
+                    fieldErrors.password
+                      ? 'border-rose-500/70 focus:border-rose-500 focus:ring-rose-500/20'
+                      : 'border-slate-200 dark:border-slate-800 focus:border-indigo-500 focus:ring-indigo-500/20'
+                  }`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-0.5"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white p-1 rounded-lg"
                 >
-                  {showPassword ? (
-                    <EyeOff className="w-4 h-4" />
-                  ) : (
-                    <Eye className="w-4 h-4" />
-                  )}
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+              {fieldErrors.password && (
+                <p className="text-[11px] text-rose-600 dark:text-rose-400 mt-1 font-medium">
+                  {fieldErrors.password}
+                </p>
+              )}
             </div>
 
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors inline-flex items-center justify-center gap-2 disabled:opacity-60"
+              className="w-full py-3 px-4 bg-gradient-to-b from-indigo-500 to-indigo-600 hover:from-indigo-400 hover:to-indigo-500 text-white font-semibold text-sm rounded-xl border border-indigo-400/30 transition-all inline-flex items-center justify-center gap-2 shadow-subtle disabled:opacity-60"
             >
               {isLoading ? (
                 <>
                   <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  <span>Authenticating...</span>
+                  <span>{isSignUp ? 'Creating Account...' : 'Signing In...'}</span>
                 </>
               ) : (
                 <>
@@ -400,14 +345,14 @@ export const AuthPage = () => {
             </button>
           </form>
 
-          <div className="pt-4 border-t border-slate-100 text-center text-xs text-slate-600">
+          <div className="pt-4 border-t border-slate-200 dark:border-slate-800 text-center text-xs text-slate-600 dark:text-slate-400">
             {isSignUp ? (
               <span>
                 Already have an account?{' '}
                 <button
                   type="button"
                   onClick={() => handleModeSwitch(false)}
-                  className="text-blue-600 font-semibold hover:underline"
+                  className="text-indigo-600 dark:text-indigo-400 font-semibold hover:text-indigo-700 dark:hover:text-indigo-300 hover:underline"
                 >
                   Sign In
                 </button>
@@ -418,7 +363,7 @@ export const AuthPage = () => {
                 <button
                   type="button"
                   onClick={() => handleModeSwitch(true)}
-                  className="text-blue-600 font-semibold hover:underline"
+                  className="text-indigo-600 dark:text-indigo-400 font-semibold hover:text-indigo-700 dark:hover:text-indigo-300 hover:underline"
                 >
                   Create Account
                 </button>

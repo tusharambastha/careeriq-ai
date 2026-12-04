@@ -1,13 +1,14 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { PageHeader, ProgressBar, StatusNotice } from '../components/ui/DesignSystem';
 import {
   Users,
   Briefcase,
   FileSpreadsheet,
   ChevronRight,
   ArrowRight,
-  Check
+  Check,
 } from 'lucide-react';
 
 export const RecruiterDashboard = () => {
@@ -17,7 +18,7 @@ export const RecruiterDashboard = () => {
     candidates,
     toggleCandidateForComparison,
     selectedCandidateIds,
-    addToast
+    addToast,
   } = useApp();
   const navigate = useNavigate();
 
@@ -40,124 +41,126 @@ export const RecruiterDashboard = () => {
     .join(' · ');
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
+      <StatusNotice tone="info" title="Sample Recruiter Workspace">
+        All requisition counts, funnel figures, and candidate profiles displayed on this screen are mock preview datasets.
+      </StatusNotice>
+
       {/* 1. Header */}
-      <section className="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-4 min-w-0">
-          <img
-            src={user.avatar}
-            alt={user.name}
-            className="w-12 h-12 rounded-full object-cover border border-slate-200 shrink-0"
-          />
-          <div className="min-w-0">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-              Recruiter Dashboard
-            </h1>
-            <p className="text-sm text-slate-600 mt-0.5">
-              Review open requisitions, hiring stages, and candidate matches.
-            </p>
-            {userSubtitle && (
-              <p className="text-xs text-slate-500 mt-0.5 truncate">{userSubtitle}</p>
-            )}
+      <PageHeader
+        tinted
+        breadcrumbs={[
+          { label: 'Home', to: '/' },
+          { label: 'Recruiter Dashboard' },
+        ]}
+        badge="Sample Demo · Recruiter View"
+        badgeTone="amber"
+        title="Recruiter Dashboard"
+        subtitle="Review open engineering requisitions, hiring funnel volume, and shortlisted candidates."
+        meta={
+          <div className="flex items-center gap-3 mt-3 pt-3 border-t border-indigo-200/80 dark:border-indigo-500/20">
+            <img
+              src={user.avatar}
+              alt={user.name}
+              className="w-9 h-9 rounded-full object-cover border border-slate-200 dark:border-slate-800 shrink-0"
+            />
+            <div className="min-w-0 text-xs">
+              <p className="font-bold text-slate-900 dark:text-white truncate">{user.name}</p>
+              {userSubtitle && <p className="text-slate-600 dark:text-slate-400 truncate">{userSubtitle}</p>}
+            </div>
           </div>
+        }
+        actions={
+          <>
+            <Link
+              to="/candidate-search"
+              className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs inline-flex items-center gap-1.5 transition-colors shadow-sm"
+            >
+              <Users className="w-3.5 h-3.5" />
+              <span>Search Candidates</span>
+            </Link>
+
+            <button
+              type="button"
+              onClick={handleExportPipeline}
+              className="px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700/80 font-semibold text-xs inline-flex items-center gap-1.5 transition-colors shadow-sm"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" />
+              <span>Export Pipeline (Sample)</span>
+            </button>
+          </>
+        }
+      />
+
+      {/* 2. Hiring Overview Metrics */}
+      <section aria-label="Hiring Overview" className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="ciq-card p-5">
+          <span className="text-xs font-medium text-slate-600 dark:text-slate-400 block">Active Job Postings</span>
+          <span className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1 block">
+            {recruiterStats.activeJobs}
+          </span>
+          <span className="text-[11px] text-slate-600 dark:text-slate-400 mt-1 block">
+            {recruiterStats.recentRequisitions.length} featured requisitions
+          </span>
         </div>
 
-        <div className="flex items-center gap-2.5 flex-wrap shrink-0">
-          <Link
-            to="/candidate-search"
-            className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs inline-flex items-center gap-1.5 transition-colors"
-          >
-            <Users className="w-3.5 h-3.5" />
-            <span>Search Candidates</span>
-          </Link>
+        <div className="ciq-card p-5">
+          <span className="text-xs font-medium text-slate-600 dark:text-slate-400 block">Total Applicants</span>
+          <span className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1 block">
+            {recruiterStats.totalApplicants}
+          </span>
+          <span className="text-[11px] text-slate-600 dark:text-slate-400 mt-1 block">
+            Avg time to hire: {recruiterStats.avgTimeToHireDays} days
+          </span>
+        </div>
 
-          <button
-            type="button"
-            onClick={handleExportPipeline}
-            className="px-3.5 py-2 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 font-semibold text-xs inline-flex items-center gap-1.5 transition-colors"
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-slate-500" />
-            <span>Export Pipeline</span>
-          </button>
+        <div className="ciq-card p-5">
+          <span className="text-xs font-medium text-slate-600 dark:text-slate-400 block">Interviews This Week</span>
+          <span className="text-2xl font-extrabold text-indigo-600 dark:text-indigo-400 mt-1 block">
+            {recruiterStats.interviewsScheduledThisWeek}
+          </span>
+          <span className="text-[11px] text-slate-600 dark:text-slate-400 mt-1 block">
+            Scheduled candidate loops
+          </span>
+        </div>
+
+        <div className="ciq-card p-5">
+          <span className="text-xs font-medium text-slate-600 dark:text-slate-400 block">Offer Stage</span>
+          <span className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1 block">
+            {offerStageCount}
+          </span>
+          <span className="text-[11px] text-emerald-700 dark:text-emerald-300 font-semibold mt-1 block">
+            {recruiterStats.offerAcceptanceRate}% offer acceptance
+          </span>
         </div>
       </section>
 
-      {/* 2. Hiring Overview */}
-      <section
-        aria-label="Hiring Overview"
-        className="bg-white rounded-xl border border-slate-200 p-5 sm:p-6"
-      >
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
-            <span className="text-xs text-slate-500 block">Active Job Postings</span>
-            <span className="text-2xl font-bold text-slate-900 mt-0.5 block">
-              {recruiterStats.activeJobs}
-            </span>
-            <span className="text-[11px] text-slate-500 mt-0.5 block">
-              {recruiterStats.recentRequisitions.length} featured requisitions
-            </span>
-          </div>
-
-          <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
-            <span className="text-xs text-slate-500 block">Total Applicants</span>
-            <span className="text-2xl font-bold text-slate-900 mt-0.5 block">
-              {recruiterStats.totalApplicants}
-            </span>
-            <span className="text-[11px] text-slate-500 mt-0.5 block">
-              Avg time to hire: {recruiterStats.avgTimeToHireDays} days
-            </span>
-          </div>
-
-          <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
-            <span className="text-xs text-slate-500 block">Interviews This Week</span>
-            <span className="text-2xl font-bold text-blue-700 mt-0.5 block">
-              {recruiterStats.interviewsScheduledThisWeek}
-            </span>
-            <span className="text-[11px] text-slate-500 mt-0.5 block">
-              Scheduled candidate loops
-            </span>
-          </div>
-
-          <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
-            <span className="text-xs text-slate-500 block">Offer Stage</span>
-            <span className="text-2xl font-bold text-slate-900 mt-0.5 block">
-              {offerStageCount}
-            </span>
-            <span className="text-[11px] text-emerald-700 font-medium mt-0.5 block">
-              {recruiterStats.offerAcceptanceRate}% offer acceptance
-            </span>
-          </div>
-        </div>
-      </section>
-
-      {/* Main Grid: Active Jobs & Hiring Pipeline */}
+      {/* Main Grid: Active Jobs & Hiring Funnel */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-        {/* 3. Active Jobs / Requisitions */}
         <section
           aria-label="Active Job Requisitions"
-          className="lg:col-span-2 bg-white rounded-xl border border-slate-200 overflow-hidden"
+          className="lg:col-span-2 ciq-card overflow-hidden"
         >
-          <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
+          <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800/90 flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-semibold text-slate-900">Active Jobs</h2>
-              <p className="text-xs text-slate-500">
-                Open engineering requisitions and match counts
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">Active Requisitions</h2>
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                Sample engineering openings and match counts
               </p>
             </div>
             <Link
               to="/jobs"
-              className="text-xs font-semibold text-blue-600 hover:text-blue-700 inline-flex items-center gap-1 shrink-0"
+              className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 inline-flex items-center gap-1 shrink-0"
             >
               <span>Manage Jobs</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
-          {/* Desktop Table */}
           <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                <tr className="bg-slate-50 dark:bg-[#090D18] border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
                   <th className="py-3 px-5">Job Title</th>
                   <th className="py-3 px-4">Applicants</th>
                   <th className="py-3 px-4">Matches (90%+)</th>
@@ -165,29 +168,29 @@ export const RecruiterDashboard = () => {
                   <th className="py-3 px-5 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-xs">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs">
                 {recruiterStats.recentRequisitions.map((req) => (
-                  <tr key={req.id} className="hover:bg-slate-50 transition-colors">
+                  <tr key={req.id} className="hover:bg-indigo-50/70 dark:hover:bg-indigo-500/10 transition-colors">
                     <td className="py-3.5 px-5">
-                      <p className="font-semibold text-slate-900">{req.title}</p>
-                      <p className="text-[11px] text-slate-500">
-                        {req.department} · Open {req.daysOpen} days
+                      <p className="font-bold text-slate-900 dark:text-white">{req.title}</p>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                        {req.department} &middot; Open {req.daysOpen} days
                       </p>
                     </td>
-                    <td className="py-3.5 px-4 font-medium text-slate-800 whitespace-nowrap">
+                    <td className="py-3.5 px-4 font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">
                       {req.applicants}
                     </td>
                     <td className="py-3.5 px-4 whitespace-nowrap">
-                      <span className="font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                      <span className="font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/15 px-2.5 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-500/30">
                         {req.matched} matched
                       </span>
                     </td>
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       <span
-                        className={`text-[11px] font-medium px-2 py-0.5 rounded-full border ${
+                        className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
                           req.status === 'Urgent'
-                            ? 'bg-amber-50 text-amber-800 border-amber-200'
-                            : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-500/30'
+                            : 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30'
                         }`}
                       >
                         {req.status}
@@ -196,7 +199,7 @@ export const RecruiterDashboard = () => {
                     <td className="py-3.5 px-5 text-right whitespace-nowrap">
                       <Link
                         to="/candidate-search"
-                        className="text-xs font-semibold text-blue-600 hover:text-blue-700"
+                        className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300"
                       >
                         View Candidates
                       </Link>
@@ -207,22 +210,21 @@ export const RecruiterDashboard = () => {
             </table>
           </div>
 
-          {/* Mobile Stacked List */}
-          <div className="md:hidden divide-y divide-slate-200">
+          <div className="md:hidden divide-y divide-slate-200 dark:divide-slate-800">
             {recruiterStats.recentRequisitions.map((req) => (
               <div key={req.id} className="p-4 space-y-2">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-semibold text-slate-900">{req.title}</h3>
-                    <p className="text-xs text-slate-500">
-                      {req.department} · Open {req.daysOpen} days
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">{req.title}</h3>
+                    <p className="text-xs text-slate-600 dark:text-slate-400">
+                      {req.department} &middot; Open {req.daysOpen} days
                     </p>
                   </div>
                   <span
-                    className={`text-[11px] font-medium px-2 py-0.5 rounded-full border shrink-0 ${
+                    className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${
                       req.status === 'Urgent'
-                        ? 'bg-amber-50 text-amber-800 border-amber-200'
-                        : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-500/30'
+                        : 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30'
                     }`}
                   >
                     {req.status}
@@ -230,13 +232,13 @@ export const RecruiterDashboard = () => {
                 </div>
 
                 <div className="flex items-center justify-between text-xs pt-1">
-                  <span className="text-slate-600">
-                    <strong className="text-slate-900">{req.applicants}</strong> applicants ·{' '}
-                    <strong className="text-blue-700">{req.matched}</strong> matched
+                  <span className="text-slate-600 dark:text-slate-400">
+                    <strong className="text-slate-900 dark:text-white">{req.applicants}</strong> applicants &middot;{' '}
+                    <strong className="text-indigo-600 dark:text-indigo-400">{req.matched}</strong> matched
                   </span>
                   <Link
                     to="/candidate-search"
-                    className="font-semibold text-blue-600 hover:underline"
+                    className="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
                   >
                     View
                   </Link>
@@ -246,36 +248,25 @@ export const RecruiterDashboard = () => {
           </div>
         </section>
 
-        {/* 4. Hiring Pipeline Overview */}
-        <section
-          aria-label="Hiring Pipeline"
-          className="bg-white rounded-xl border border-slate-200 p-5 space-y-4"
-        >
-          <div className="pb-3 border-b border-slate-200">
-            <h2 className="text-base font-semibold text-slate-900">Hiring Pipeline</h2>
-            <p className="text-xs text-slate-500">
-              Candidate volume across recruitment stages
-            </p>
+        <section aria-label="Hiring Pipeline" className="ciq-card p-6 space-y-4">
+          <div className="pb-3 border-b border-slate-200/80 dark:border-slate-800/80">
+            <h2 className="text-base font-bold text-slate-900 dark:text-white">Hiring Funnel</h2>
+            <p className="text-xs text-slate-600 dark:text-slate-400">Candidate volume across recruitment stages</p>
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-3.5">
             {funnelStages.map((stageItem) => {
               const widthPct = Math.max(
                 4,
                 Math.round((stageItem.candidates / maxFunnelCount) * 100)
               );
               return (
-                <div key={stageItem.stage} className="space-y-1">
+                <div key={stageItem.stage} className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-slate-700">{stageItem.stage}</span>
-                    <span className="font-semibold text-slate-900">{stageItem.candidates}</span>
+                    <span className="font-semibold text-slate-700 dark:text-slate-300">{stageItem.stage}</span>
+                    <span className="font-bold text-slate-900 dark:text-white">{stageItem.candidates}</span>
                   </div>
-                  <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-blue-600 rounded-full"
-                      style={{ width: `${widthPct}%` }}
-                    />
-                  </div>
+                  <ProgressBar value={widthPct} tone="violet" />
                 </div>
               );
             })}
@@ -283,54 +274,49 @@ export const RecruiterDashboard = () => {
         </section>
       </div>
 
-      {/* 5. Candidate Pipeline Shortlist (from existing candidates data) */}
-      <section
-        aria-label="Candidates in Pipeline"
-        className="bg-white rounded-xl border border-slate-200 overflow-hidden"
-      >
-        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
+      {/* Candidate Pipeline Shortlist */}
+      <section aria-label="Candidates in Pipeline" className="ciq-card overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800/90 flex items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">
-              Candidates in Pipeline
-            </h2>
-            <p className="text-xs text-slate-500">
+            <h2 className="text-base font-bold text-slate-900 dark:text-white">Candidates in Pipeline</h2>
+            <p className="text-xs text-slate-600 dark:text-slate-400">
               Select candidates to compare side by side in the Talent Directory
             </p>
           </div>
           <Link
             to="/candidate-search"
-            className="text-xs font-semibold text-blue-600 hover:text-blue-700 inline-flex items-center gap-1 shrink-0"
+            className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 inline-flex items-center gap-1 shrink-0"
           >
             <span>Compare Selected ({selectedCandidateIds.length})</span>
             <ChevronRight className="w-3.5 h-3.5" />
           </Link>
         </div>
 
-        <div className="divide-y divide-slate-200">
+        <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
           {candidates.slice(0, 4).map((cand) => {
             const isSelected = selectedCandidateIds.includes(cand.id);
             return (
               <div
                 key={cand.id}
-                className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70 transition-colors"
+                className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-[#121B33] transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <img
                     src={cand.avatar}
                     alt={cand.name}
-                    className="w-10 h-10 rounded-full object-cover border border-slate-200 shrink-0"
+                    className="w-10 h-10 rounded-full object-cover border border-slate-200 dark:border-slate-800 shrink-0"
                   />
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-semibold text-slate-900">{cand.name}</span>
-                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                      <span className="text-sm font-bold text-slate-900 dark:text-white">{cand.name}</span>
+                      <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-500/30">
                         {cand.matchScore}% Match
                       </span>
                     </div>
-                    <p className="text-xs text-slate-600 truncate">
-                      {cand.title} · {cand.currentCompany}
+                    <p className="text-xs text-slate-600 dark:text-slate-400 truncate">
+                      {cand.title} &middot; {cand.currentCompany}
                     </p>
-                    <p className="text-[11px] text-slate-500">{cand.status}</p>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-400">{cand.status}</p>
                   </div>
                 </div>
 
@@ -338,10 +324,10 @@ export const RecruiterDashboard = () => {
                   <button
                     type="button"
                     onClick={() => handleCompareClick(cand.id)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors ${
+                    className={`px-3.5 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors ${
                       isSelected
-                        ? 'bg-blue-50 text-blue-700 border-blue-200'
-                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                        ? 'bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-200 dark:border-indigo-500/30'
+                        : 'bg-slate-50 dark:bg-[#090D18] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800/80'
                     }`}
                   >
                     {isSelected && <Check className="w-3.5 h-3.5" />}
@@ -354,22 +340,22 @@ export const RecruiterDashboard = () => {
         </div>
       </section>
 
-      {/* 6. Quick Actions */}
+      {/* Quick Actions */}
       <section
         aria-label="Quick Actions"
-        className="bg-white rounded-xl border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        className="ciq-card p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
       >
         <div>
-          <h2 className="text-sm font-semibold text-slate-900">Quick Actions</h2>
-          <p className="text-xs text-slate-500">
-            Jump directly to candidate search, job listings, or pipeline export.
+          <h2 className="text-sm font-bold text-slate-900 dark:text-white">Quick Actions</h2>
+          <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+            Jump directly to candidate search, job listings, or sample pipeline export.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
             to="/candidate-search"
-            className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors inline-flex items-center gap-1.5"
+            className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors inline-flex items-center gap-1.5 shadow-sm"
           >
             <Users className="w-3.5 h-3.5" />
             <span>Search Candidates</span>
@@ -378,18 +364,18 @@ export const RecruiterDashboard = () => {
 
           <Link
             to="/jobs"
-            className="px-3.5 py-2 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 text-xs font-semibold transition-colors inline-flex items-center gap-1.5"
+            className="px-4 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold transition-colors inline-flex items-center gap-1.5"
           >
-            <Briefcase className="w-3.5 h-3.5 text-slate-500" />
+            <Briefcase className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" />
             <span>Manage Jobs</span>
           </Link>
 
           <button
             type="button"
             onClick={handleExportPipeline}
-            className="px-3.5 py-2 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 text-xs font-semibold transition-colors inline-flex items-center gap-1.5"
+            className="px-4 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold transition-colors inline-flex items-center gap-1.5"
           >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-slate-500" />
+            <FileSpreadsheet className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" />
             <span>Export Pipeline</span>
           </button>
         </div>

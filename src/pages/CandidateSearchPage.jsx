@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
+import { PageHeader, ProgressBar, StatusNotice } from '../components/ui/DesignSystem';
 import {
   Users,
   Search,
@@ -7,7 +8,7 @@ import {
   MapPin,
   GraduationCap,
   Scale,
-  X
+  X,
 } from 'lucide-react';
 import { Modal } from '../components/Modal';
 import { EmptyState } from '../components/EmptyState';
@@ -17,13 +18,13 @@ export const CandidateSearchPage = () => {
     candidates,
     selectedCandidateIds,
     toggleCandidateForComparison,
-    addToast
+    addToast,
   } = useApp();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [minExpYears, setMinExpYears] = useState(0);
   const [selectedLocation, setSelectedLocation] = useState('all');
-  const [sortBy, setSortBy] = useState('default'); // 'default' | 'match' | 'experience'
+  const [sortBy, setSortBy] = useState('default');
   const [isComparisonModalOpen, setIsComparisonModalOpen] = useState(false);
 
   const uniqueLocations = useMemo(
@@ -75,62 +76,65 @@ export const CandidateSearchPage = () => {
     selectedCandidates.length === 1
       ? 'grid-cols-1'
       : selectedCandidates.length === 2
-      ? 'grid-cols-1 md:grid-cols-2'
-      : 'grid-cols-1 md:grid-cols-3';
+        ? 'grid-cols-1 md:grid-cols-2'
+        : 'grid-cols-1 md:grid-cols-3';
 
   const evalDimensions = [
     { key: 'coding', label: 'Coding' },
     { key: 'architecture', label: 'Architecture' },
     { key: 'communication', label: 'Communication' },
     { key: 'problemSolving', label: 'Problem Solving' },
-    { key: 'culturalFit', label: 'Culture Fit' }
+    { key: 'culturalFit', label: 'Culture Fit' },
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
+      <StatusNotice tone="info" title="Sample Candidate Directory">
+        Candidate profiles, rubric dimensions, and compensation targets shown below come from frontend mock data for recruiter evaluation preview.
+      </StatusNotice>
+
       {/* 1. Header */}
-      <section className="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-            Candidate Search
-          </h1>
-          <p className="text-sm text-slate-600 mt-1">
-            Search candidate profiles, filter by experience or location, and compare candidates side by side.
-          </p>
-        </div>
+      <PageHeader
+        tinted
+        breadcrumbs={[
+          { label: 'Recruiter Hub', to: '/recruiter-dashboard' },
+          { label: 'Candidate Search' },
+        ]}
+        badge="Sample Demo · Talent Directory"
+        badgeTone="amber"
+        title="Candidate Search & Comparison"
+        subtitle="Filter candidate profiles by skills, experience, or location and compare up to three profiles side by side."
+        actions={
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 bg-white dark:bg-[#0F1629] border border-slate-200 dark:border-slate-800 px-3.5 py-2 rounded-xl shadow-sm">
+              Selected: <strong className="text-slate-900 dark:text-white">{selectedCandidates.length} / 3</strong>
+            </span>
 
-        <div className="flex items-center gap-3 flex-wrap shrink-0">
-          <span className="text-xs font-medium text-slate-600 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-lg">
-            Selected: <strong className="text-slate-900">{selectedCandidates.length} / 3</strong>
-          </span>
+            {selectedCandidates.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setIsComparisonModalOpen(true)}
+                className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs rounded-xl transition-colors inline-flex items-center gap-1.5 shadow-sm"
+              >
+                <Scale className="w-4 h-4" />
+                <span>Compare Selected ({selectedCandidates.length})</span>
+              </button>
+            )}
+          </div>
+        }
+      />
 
-          {selectedCandidates.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setIsComparisonModalOpen(true)}
-              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-lg transition-colors inline-flex items-center gap-1.5"
-            >
-              <Scale className="w-4 h-4" />
-              <span>Compare Selected ({selectedCandidates.length})</span>
-            </button>
-          )}
-        </div>
-      </section>
-
-      {/* 2 & 3. Search & Filters */}
-      <section
-        aria-label="Search and Filter Candidates"
-        className="bg-white rounded-xl border border-slate-200 p-4 space-y-3"
-      >
+      {/* 2. Search & Filters */}
+      <section aria-label="Search and Filter Candidates" className="ciq-card p-4 sm:p-5 space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="relative sm:col-span-2 lg:col-span-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-600 dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search name, role, skills, school..."
-              className="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 rounded-lg focus:border-blue-600 bg-slate-50 focus:bg-white text-slate-900"
+              className="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 dark:border-slate-800 rounded-xl focus:border-indigo-500 bg-slate-50 dark:bg-[#090D18] focus:bg-white dark:focus:bg-slate-50 dark:bg-[#090D18] text-slate-900 dark:text-slate-100 placeholder:text-slate-600 dark:text-slate-400"
             />
           </div>
 
@@ -139,7 +143,7 @@ export const CandidateSearchPage = () => {
               aria-label="Filter by minimum experience"
               value={minExpYears}
               onChange={(e) => setMinExpYears(Number(e.target.value))}
-              className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:border-blue-600 bg-slate-50 font-medium text-slate-700"
+              className="ciq-select"
             >
               <option value={0}>Any Experience</option>
               <option value={5}>5+ Years</option>
@@ -152,7 +156,7 @@ export const CandidateSearchPage = () => {
               aria-label="Filter by location"
               value={selectedLocation}
               onChange={(e) => setSelectedLocation(e.target.value)}
-              className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:border-blue-600 bg-slate-50 font-medium text-slate-700"
+              className="ciq-select"
             >
               <option value="all">All Locations</option>
               {uniqueLocations.map((loc) => (
@@ -168,7 +172,7 @@ export const CandidateSearchPage = () => {
               aria-label="Sort candidates"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:border-blue-600 bg-slate-50 font-medium text-slate-700"
+              className="ciq-select"
             >
               <option value="default">Sort: Featured</option>
               <option value="match">Sort: Highest Match</option>
@@ -177,18 +181,17 @@ export const CandidateSearchPage = () => {
           </div>
         </div>
 
-        {/* 4. Results Count Bar */}
-        <div className="flex items-center justify-between pt-2.5 border-t border-slate-100 text-xs">
-          <span className="text-slate-600">
-            Showing <strong className="text-slate-900">{filteredCandidates.length}</strong> of{' '}
-            <strong className="text-slate-900">{candidates.length}</strong> candidates
+        <div className="flex items-center justify-between pt-3 border-t border-slate-200/80 dark:border-slate-800/80 text-xs">
+          <span className="text-slate-600 dark:text-slate-400">
+            Showing <strong className="text-slate-900 dark:text-white">{filteredCandidates.length}</strong> of{' '}
+            <strong className="text-slate-900 dark:text-white">{candidates.length}</strong> candidates
           </span>
 
           {(searchTerm || minExpYears > 0 || selectedLocation !== 'all' || sortBy !== 'default') && (
             <button
               type="button"
               onClick={handleResetFilters}
-              className="text-blue-600 hover:underline font-medium"
+              className="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold"
             >
               Clear Filters
             </button>
@@ -196,7 +199,7 @@ export const CandidateSearchPage = () => {
         </div>
       </section>
 
-      {/* 5 & 8. Candidate Grid or Empty State */}
+      {/* 3. Candidate Grid */}
       {filteredCandidates.length === 0 ? (
         <EmptyState
           icon={Users}
@@ -213,102 +216,94 @@ export const CandidateSearchPage = () => {
             return (
               <div
                 key={candidate.id}
-                className={`bg-white rounded-xl border p-5 transition-colors flex flex-col justify-between ${
+                className={`bg-white dark:bg-[#0F1629] rounded-2xl border p-5 transition-all flex flex-col justify-between shadow-card ${
                   isSelected
-                    ? 'border-blue-600 bg-blue-50/15'
-                    : 'border-slate-200 hover:border-slate-300'
+                    ? 'border-indigo-500 bg-indigo-50/80 dark:bg-indigo-500/10 shadow-card-hover'
+                    : 'border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-500/40'
                 }`}
               >
                 <div className="space-y-3.5">
-                  {/* Card Top */}
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-start gap-3 min-w-0">
                       <img
                         src={candidate.avatar}
                         alt={candidate.name}
-                        className="w-11 h-11 rounded-full object-cover border border-slate-200 shrink-0"
+                        className="w-11 h-11 rounded-full object-cover border border-slate-200 dark:border-slate-800 shrink-0"
                       />
                       <div className="min-w-0">
-                        <h2 className="font-semibold text-sm text-slate-900 truncate">
+                        <h2 className="font-bold text-sm text-slate-900 dark:text-white truncate">
                           {candidate.name}
                         </h2>
-                        <p className="text-xs text-slate-600 line-clamp-1">
-                          {candidate.title}
-                        </p>
-                        <p className="text-[11px] text-slate-500 mt-0.5">
-                          {candidate.currentCompany} · {candidate.experienceYears} yrs exp
+                        <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-1">{candidate.title}</p>
+                        <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
+                          {candidate.currentCompany} &middot; {candidate.experienceYears} yrs exp
                         </p>
                       </div>
                     </div>
 
-                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 shrink-0">
+                    <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-500/30 shrink-0">
                       {candidate.matchScore}% Match
                     </span>
                   </div>
 
-                  {/* Location & Education */}
-                  <div className="space-y-1.5 text-xs text-slate-600 pt-2 border-t border-slate-100">
+                  <div className="space-y-1.5 text-xs text-slate-600 dark:text-slate-400 pt-2.5 border-t border-slate-200/80 dark:border-slate-800/80">
                     <p className="flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <MapPin className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400 shrink-0" />
                       <span className="truncate">{candidate.location}</span>
                     </p>
                     <p className="flex items-center gap-1.5">
-                      <GraduationCap className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <GraduationCap className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400 shrink-0" />
                       <span className="truncate">{candidate.education}</span>
                     </p>
                   </div>
 
-                  {/* Comp & Notice */}
-                  <div className="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-slate-100">
+                  <div className="grid grid-cols-2 gap-2 text-xs pt-2.5 border-t border-slate-200/80 dark:border-slate-800/80">
                     <div>
-                      <span className="text-slate-500 text-[11px] block">Target Comp</span>
-                      <span className="font-semibold text-slate-900">
+                      <span className="text-slate-600 dark:text-slate-400 text-[11px] block">Target Comp</span>
+                      <span className="font-bold text-slate-900 dark:text-white">
                         {candidate.salaryExpectation}
                       </span>
                     </div>
                     <div>
-                      <span className="text-slate-500 text-[11px] block">Notice Period</span>
-                      <span className="font-medium text-slate-800">{candidate.noticePeriod}</span>
+                      <span className="text-slate-600 dark:text-slate-400 text-[11px] block">Notice Period</span>
+                      <span className="font-semibold text-slate-800 dark:text-slate-200">{candidate.noticePeriod}</span>
                     </div>
                   </div>
 
-                  {/* Skills */}
                   <div>
-                    <span className="text-[11px] font-semibold text-slate-500 block mb-1.5">
+                    <span className="text-[11px] font-bold text-slate-600 dark:text-slate-400 block mb-1.5">
                       Skills
                     </span>
                     <div className="flex flex-wrap gap-1.5">
                       {candidate.skills.slice(0, 5).map((sk) => (
                         <span
                           key={sk}
-                          className="text-[11px] bg-slate-50 text-slate-700 px-2 py-0.5 rounded border border-slate-200"
+                          className="text-[11px] font-medium bg-slate-50 dark:bg-[#090D18] text-slate-700 dark:text-slate-300 px-2.5 py-0.5 rounded-md border border-slate-200 dark:border-slate-800/90"
                         >
                           {sk}
                         </span>
                       ))}
                       {candidate.skills.length > 5 && (
-                        <span className="text-[11px] text-slate-500 self-center">
+                        <span className="text-[11px] text-slate-600 dark:text-slate-400 self-center">
                           +{candidate.skills.length - 5} more
                         </span>
                       )}
                     </div>
                   </div>
 
-                  {/* Strengths */}
-                  <div className="bg-slate-50 rounded-lg p-2.5 text-xs text-slate-600 border border-slate-200/80">
-                    <strong className="text-slate-800">Summary:</strong> {candidate.strengths}
+                  <div className="bg-slate-50 dark:bg-[#090D18] rounded-xl p-3 text-xs text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800/90">
+                    <strong className="text-slate-800 dark:text-slate-200">Summary:</strong> {candidate.strengths}
                   </div>
                 </div>
 
-                {/* 6. Card Actions */}
-                <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                <div className="mt-4 pt-3.5 border-t border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between gap-2">
                   <button
                     type="button"
                     onClick={() => toggleCandidateForComparison(candidate.id)}
-                    className={`text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors inline-flex items-center gap-1.5 ${
+                    className={`text-xs font-semibold px-3 py-1.5 rounded-xl border transition-colors inline-flex items-center gap-1.5 ${
                       isSelected
-                        ? 'bg-blue-600 text-white border-blue-600'
-                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                        ? 'bg-indigo-600 text-white border-indigo-500'
+                        : 'bg-slate-50 dark:bg-[#090D18] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800/80'
                     }`}
                   >
                     {isSelected && <Check className="w-3.5 h-3.5" />}
@@ -321,9 +316,9 @@ export const CandidateSearchPage = () => {
                       if (!isSelected) toggleCandidateForComparison(candidate.id);
                       setIsComparisonModalOpen(true);
                     }}
-                    className="text-xs font-semibold text-blue-600 hover:text-blue-700"
+                    className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300"
                   >
-                    View & Compare
+                    View &amp; Compare
                   </button>
                 </div>
               </div>
@@ -342,17 +337,16 @@ export const CandidateSearchPage = () => {
           maxWidth="max-w-5xl"
         >
           <div className="space-y-5">
-            {/* Selected Candidate Cards */}
             <div className={`grid ${modalHeaderGridClass} gap-3`}>
               {selectedCandidates.map((c) => (
                 <div
                   key={c.id}
-                  className="p-4 rounded-lg border border-slate-200 bg-slate-50 relative"
+                  className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#090D18] relative"
                 >
                   <button
                     type="button"
                     onClick={() => toggleCandidateForComparison(c.id)}
-                    className="absolute top-2.5 right-2.5 p-1 text-slate-400 hover:text-slate-700 rounded"
+                    className="absolute top-2.5 right-2.5 p-1 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-800 dark:text-slate-200 rounded-lg"
                     title="Remove from comparison"
                     aria-label={`Remove ${c.name} from comparison`}
                   >
@@ -363,31 +357,30 @@ export const CandidateSearchPage = () => {
                     <img
                       src={c.avatar}
                       alt={c.name}
-                      className="w-10 h-10 rounded-full object-cover border border-slate-200 shrink-0"
+                      className="w-10 h-10 rounded-full object-cover border border-slate-200 dark:border-slate-800 shrink-0"
                     />
                     <div className="min-w-0">
-                      <h4 className="font-semibold text-sm text-slate-900 truncate">{c.name}</h4>
-                      <p className="text-[11px] text-slate-500 truncate">{c.currentCompany}</p>
+                      <h4 className="font-bold text-sm text-slate-900 dark:text-white truncate">{c.name}</h4>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-400 truncate">{c.currentCompany}</p>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-200">
-                    <span className="text-slate-500">Match Score</span>
-                    <span className="font-semibold text-blue-700">{c.matchScore}%</span>
+                  <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-200 dark:border-slate-800">
+                    <span className="text-slate-600 dark:text-slate-400">Match Score</span>
+                    <span className="font-bold text-indigo-600 dark:text-indigo-400">{c.matchScore}%</span>
                   </div>
                   <div className="flex items-center justify-between text-xs mt-1">
-                    <span className="text-slate-500">Target Comp</span>
-                    <span className="font-semibold text-slate-900">{c.salaryExpectation}</span>
+                    <span className="text-slate-600 dark:text-slate-400">Target Comp</span>
+                    <span className="font-bold text-slate-900 dark:text-white">{c.salaryExpectation}</span>
                   </div>
                 </div>
               ))}
             </div>
 
-            {/* Evaluation Scores Matrix */}
-            <div className="overflow-x-auto border border-slate-200 rounded-lg">
+            <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold">
+                  <tr className="bg-slate-50 dark:bg-[#090D18] border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-bold">
                     <th className="p-3 w-1/4">Dimension</th>
                     {selectedCandidates.map((c) => (
                       <th key={c.id} className="p-3">
@@ -396,10 +389,10 @@ export const CandidateSearchPage = () => {
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200">
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                   {evalDimensions.map((dim) => (
                     <tr key={dim.key}>
-                      <td className="p-3 font-medium text-slate-700 bg-slate-50/50">
+                      <td className="p-3 font-semibold text-slate-700 dark:text-slate-300 bg-slate-50/80 dark:bg-[#090D18]/80">
                         {dim.label}
                       </td>
                       {selectedCandidates.map((c) => {
@@ -407,13 +400,10 @@ export const CandidateSearchPage = () => {
                         return (
                           <td key={c.id} className="p-3">
                             <div className="flex items-center gap-2">
-                              <div className="w-20 h-1.5 bg-slate-200 rounded-full overflow-hidden">
-                                <div
-                                  className="h-full bg-blue-600"
-                                  style={{ width: `${val}%` }}
-                                />
+                              <div className="w-20">
+                                <ProgressBar value={val} tone="violet" height="h-1.5" />
                               </div>
-                              <span className="font-semibold text-slate-900">{val}</span>
+                              <span className="font-bold text-slate-900 dark:text-white">{val}</span>
                             </div>
                           </td>
                         );
@@ -421,61 +411,60 @@ export const CandidateSearchPage = () => {
                     </tr>
                   ))}
                   <tr>
-                    <td className="p-3 font-medium text-slate-700 bg-slate-50/50">Location</td>
+                    <td className="p-3 font-semibold text-slate-700 dark:text-slate-300 bg-slate-50/80 dark:bg-[#090D18]/80">Location</td>
                     {selectedCandidates.map((c) => (
-                      <td key={c.id} className="p-3 text-slate-700">
+                      <td key={c.id} className="p-3 text-slate-700 dark:text-slate-300">
                         {c.location}
                       </td>
                     ))}
                   </tr>
                   <tr>
-                    <td className="p-3 font-medium text-slate-700 bg-slate-50/50">Education</td>
+                    <td className="p-3 font-semibold text-slate-700 dark:text-slate-300 bg-slate-50/80 dark:bg-[#090D18]/80">Education</td>
                     {selectedCandidates.map((c) => (
-                      <td key={c.id} className="p-3 text-slate-700">
+                      <td key={c.id} className="p-3 text-slate-700 dark:text-slate-300">
                         {c.education}
                       </td>
                     ))}
                   </tr>
                   <tr>
-                    <td className="p-3 font-medium text-slate-700 bg-slate-50/50">Notice Period</td>
+                    <td className="p-3 font-semibold text-slate-700 dark:text-slate-300 bg-slate-50/80 dark:bg-[#090D18]/80">
+                      Notice Period
+                    </td>
                     {selectedCandidates.map((c) => (
-                      <td key={c.id} className="p-3 font-medium text-slate-800">
+                      <td key={c.id} className="p-3 font-semibold text-slate-800 dark:text-slate-200">
                         {c.noticePeriod}
                       </td>
                     ))}
                   </tr>
                   <tr>
-                    <td className="p-3 font-medium text-slate-700 bg-slate-50/50">Strengths</td>
+                    <td className="p-3 font-semibold text-slate-700 dark:text-slate-300 bg-slate-50/80 dark:bg-[#090D18]/80">Strengths</td>
                     {selectedCandidates.map((c) => (
-                      <td key={c.id} className="p-3 text-slate-700">
+                      <td key={c.id} className="p-3 text-slate-700 dark:text-slate-300">
                         {c.strengths}
                       </td>
                     ))}
                   </tr>
                   <tr>
-                    <td className="p-3 font-medium text-slate-700 bg-slate-50/50">
+                    <td className="p-3 font-semibold text-slate-700 dark:text-slate-300 bg-slate-50/80 dark:bg-[#090D18]/80">
                       Considerations
                     </td>
                     {selectedCandidates.map((c) => (
-                      <td key={c.id} className="p-3 text-slate-600">
+                      <td key={c.id} className="p-3 text-slate-600 dark:text-slate-400">
                         {c.weaknesses}
                       </td>
                     ))}
                   </tr>
                   <tr>
-                    <td className="p-3 font-medium text-slate-700 bg-slate-50/50">Actions</td>
+                    <td className="p-3 font-semibold text-slate-700 dark:text-slate-300 bg-slate-50/80 dark:bg-[#090D18]/80">Actions</td>
                     {selectedCandidates.map((c) => (
                       <td key={c.id} className="p-3">
                         <button
                           type="button"
                           onClick={() => {
-                            addToast(
-                              `Invited ${c.name} to Next Interview Loop!`,
-                              'success'
-                            );
+                            addToast(`Invited ${c.name} to Next Interview Loop!`, 'success');
                             setIsComparisonModalOpen(false);
                           }}
-                          className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-[11px] transition-colors"
+                          className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-[11px] transition-colors"
                         >
                           Schedule Loop
                         </button>

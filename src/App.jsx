@@ -1,6 +1,7 @@
 import React from 'react';
 import { HashRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AppProvider } from './context/AppContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { SampleDataBanner } from './components/SampleDataBanner';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
@@ -26,45 +27,48 @@ const AppLayout = () => {
   const isAuth = location.pathname === '/login' || location.pathname === '/register';
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-800 antialiased overflow-x-hidden">
-      {/* Sample demonstration data warning and role switcher */}
-      <SampleDataBanner />
+    <div className="ciq-app-shell min-h-screen flex flex-col bg-slate-50 dark:bg-[#070B14] text-slate-800 dark:text-slate-200 antialiased overflow-x-hidden relative transition-colors duration-200">
+      {/* Subtle Linear/Vercel top ambient wash */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 top-0 h-[420px] bg-[radial-gradient(ellipse_80%_50%_at_50%_-15%,rgba(99,102,241,0.06),transparent)] dark:bg-[radial-gradient(ellipse_80%_50%_at_50%_-15%,rgba(99,102,241,0.16),transparent)] z-0"
+      />
 
-      {/* Main navigation */}
-      <Navbar />
+      <div className="relative z-10 flex flex-col min-h-screen">
+        <SampleDataBanner />
+        <Navbar />
 
-      {/* Main Content Area */}
-      <main className="flex-1 w-full">
-        {isLanding || isAuth ? (
-          <Routes>
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/login" element={<AuthPage />} />
-            <Route path="/register" element={<AuthPage />} />
-          </Routes>
-        ) : (
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 w-full">
+        <main className="flex-1 w-full">
+          {isLanding || isAuth ? (
             <Routes>
-              <Route path="/dashboard" element={<CandidateDashboard />} />
-              <Route path="/resume-analyzer" element={<ResumeAnalyzer />} />
-              <Route path="/jobs" element={<JobMatchingPage />} />
-              <Route path="/applications" element={<ApplicationTracking />} />
-              <Route path="/recruiter-dashboard" element={<RecruiterDashboard />} />
-              <Route path="/candidate-search" element={<CandidateSearchPage />} />
-              <Route path="/interview-prep" element={<InterviewPrepPage />} />
-              <Route path="/career-roadmap" element={<CareerRoadmapPage />} />
-              <Route path="/admin-dashboard" element={<AdminDashboard />} />
-              <Route path="/portal" element={<DemoPortalPage />} />
-              <Route path="/all-links" element={<DemoPortalPage />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/login" element={<AuthPage />} />
+              <Route path="/register" element={<AuthPage />} />
             </Routes>
-          </div>
-        )}
-      </main>
+          ) : (
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9 w-full">
+              <Routes>
+                <Route path="/dashboard" element={<CandidateDashboard />} />
+                <Route path="/resume-analyzer" element={<ResumeAnalyzer />} />
+                <Route path="/jobs" element={<JobMatchingPage />} />
+                <Route path="/applications" element={<ApplicationTracking />} />
+                <Route path="/recruiter-dashboard" element={<RecruiterDashboard />} />
+                <Route path="/candidate-search" element={<CandidateSearchPage />} />
+                <Route path="/interview-prep" element={<InterviewPrepPage />} />
+                <Route path="/career-roadmap" element={<CareerRoadmapPage />} />
+                <Route path="/roadmap" element={<CareerRoadmapPage />} />
+                <Route path="/admin-dashboard" element={<AdminDashboard />} />
+                <Route path="/portal" element={<DemoPortalPage />} />
+                <Route path="/all-links" element={<DemoPortalPage />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </div>
+          )}
+        </main>
 
-      {/* Footer */}
-      <Footer />
+        <Footer />
+      </div>
 
-      {/* Feedback Toast Notifications */}
       <ToastContainer />
     </div>
   );
@@ -72,10 +76,12 @@ const AppLayout = () => {
 
 export default function App() {
   return (
-    <HashRouter>
-      <AppProvider>
-        <AppLayout />
-      </AppProvider>
-    </HashRouter>
+    <ThemeProvider>
+      <HashRouter>
+        <AppProvider>
+          <AppLayout />
+        </AppProvider>
+      </HashRouter>
+    </ThemeProvider>
   );
 }

@@ -10,13 +10,81 @@ import {
   MOCK_RECRUITER_STATS,
   MOCK_ADMIN_METRICS
 } from '../data/mockData';
+import { loginUser, registerUser } from '../services/authApi';
+
+const AUTH_STORAGE_KEY = 'careeriq_auth';
+
+const createInitialsAvatar = (fullName) => {
+  const parts = String(fullName || 'User').trim().split(/\s+/).filter(Boolean);
+  const initials =
+    parts.length >= 2
+      ? `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
+      : (parts[0]?.slice(0, 2) || 'U').toUpperCase();
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"><defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#4f46e5"/><stop offset="100%" stop-color="#7c3aed"/></linearGradient></defs><rect width="128" height="128" rx="64" fill="url(#g)"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="Inter,Segoe UI,sans-serif" font-size="46" font-weight="700">${initials}</text></svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+};
+
+const isTokenExpired = (token) => {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return true;
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const payload = JSON.parse(atob(base64));
+    if (typeof payload.exp === 'number' && payload.exp * 1000 <= Date.now()) {
+      return true;
+    }
+    return false;
+  } catch {
+    return true;
+  }
+};
+
+const loadStoredAuth = () => {
+  try {
+    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed?.token || !parsed?.user?.email || isTokenExpired(parsed.token)) {
+      localStorage.removeItem(AUTH_STORAGE_KEY);
+      return null;
+    }
+    return parsed;
+  } catch {
+    localStorage.removeItem(AUTH_STORAGE_KEY);
+    return null;
+  }
+};
+
+const buildAuthenticatedUser = (authUser) => {
+  const normalizedRole = (authUser.role || 'CANDIDATE').toLowerCase();
+  return {
+    id: authUser.id,
+    name: authUser.fullName,
+    fullName: authUser.fullName,
+    email: authUser.email,
+    role: normalizedRole,
+    title: normalizedRole === 'recruiter' ? 'Recruiter' : 'Candidate',
+    avatar: createInitialsAvatar(authUser.fullName)
+  };
+};
 
 const AppContext = createContext(null);
 
 export const AppProvider = ({ children }) => {
+  const initialAuth = loadStoredAuth();
+
+  // Persisted JWT authentication state
+  const [authToken, setAuthToken] = useState(initialAuth ? initialAuth.token : null);
+  const [authUser, setAuthUser] = useState(initialAuth ? initialAuth.user : null);
+
   // Current persona: 'candidate' | 'recruiter' | 'admin'
-  const [currentRole, setCurrentRole] = useState('candidate');
-  const [user, setUser] = useState(MOCK_USER_PROFILES.candidate);
+  const [currentRole, setCurrentRole] = useState(
+    initialAuth ? (initialAuth.user.role || 'CANDIDATE').toLowerCase() : 'candidate'
+  );
+  const [user, setUser] = useState(
+    initialAuth ? buildAuthenticatedUser(initialAuth.user) : MOCK_USER_PROFILES.candidate
+  );
   
   // Jobs & Applications state
   const [jobs, setJobs] = useState(MOCK_JOBS);
@@ -37,10 +105,48 @@ export const AppProvider = ({ children }) => {
   // Demo banner dismissed
   const [showDemoBanner, setShowDemoBanner] = useState(true);
 
-  // Sync user profile when role changes
+  // Sync user profile when role or authUser changes (never overwrite authenticated user with demo user)
   useEffect(() => {
-    setUser(MOCK_USER_PROFILES[currentRole]);
-  }, [currentRole]);
+    if (authUser) {
+      setUser(buildAuthenticatedUser(authUser));
+    } else {
+      setUser(MOCK_USER_PROFILES[currentRole]);
+    }
+  }, [currentRole, authUser]);
+
+  const registerAccount = async (payload) => {
+    return registerUser(payload);
+  };
+
+  const loginAccount = async (credentials) => {
+    const data = await loginUser(credentials);
+    const sessionUser = {
+      id: data.id,
+      fullName: data.fullName,
+      email: data.email,
+      role: data.role
+    };
+    const sessionPayload = {
+      token: data.token,
+      tokenType: data.tokenType || 'Bearer',
+      user: sessionUser
+    };
+
+    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(sessionPayload));
+    setAuthToken(data.token);
+    setAuthUser(sessionUser);
+    setCurrentRole((data.role || 'CANDIDATE').toLowerCase());
+    setUser(buildAuthenticatedUser(sessionUser));
+    return data;
+  };
+
+  const logout = () => {
+    localStorage.removeItem(AUTH_STORAGE_KEY);
+    setAuthToken(null);
+    setAuthUser(null);
+    setCurrentRole('candidate');
+    setUser(MOCK_USER_PROFILES.candidate);
+  };
 
   const addToast = (message, type = 'info') => {
     const id = Date.now() + Math.random().toString(36).substr(2, 4);
@@ -98,6 +204,10 @@ export const AppProvider = ({ children }) => {
 
     setApplications((prev) => [newApp, ...prev.filter((a) => a.jobId !== jobId)]);
     addToast(`Successfully applied to ${job.company} (${job.title})!`, 'success');
+  };
+
+  const addApplication = (newApp) => {
+    setApplications((prev) => [newApp, ...prev]);
   };
 
   const updateApplicationStage = (appId, newStage) => {
@@ -180,11 +290,18 @@ export const AppProvider = ({ children }) => {
         currentRole,
         switchRole,
         user,
+        authToken,
+        authUser,
+        isAuthenticated: Boolean(authToken && authUser),
+        registerAccount,
+        loginAccount,
+        logout,
         jobs,
         savedJobIds,
         toggleSaveJob,
         applications,
         applyForJob,
+        addApplication,
         updateApplicationStage,
         resumeData,
         isAnalyzingResume,

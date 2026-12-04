@@ -1,6 +1,19 @@
-import React, { useState, useMemo, useRef } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import {
+  fetchJobs,
+  runJobMatching,
+  toggleSaveJobApi,
+  applyToJobApi,
+} from '../services/jobApi';
+import { fetchResumeHistory } from '../services/resumeApi';
+import {
+  PageHeader,
+  ScoreRing,
+  ProgressBar,
+  StatusNotice,
+} from '../components/ui/DesignSystem';
 import {
   Search,
   Briefcase,
@@ -10,19 +23,22 @@ import {
   ArrowRight,
   ArrowLeft,
   Check,
-  Send
+  Send,
+  Sparkles,
 } from 'lucide-react';
 import { Modal } from '../components/Modal';
 import { EmptyState } from '../components/EmptyState';
 
 export const JobMatchingPage = () => {
   const {
-    jobs,
+    jobs: demoJobs,
     savedJobIds,
     toggleSaveJob,
     applyForJob,
     applications,
-    resumeData
+    authToken,
+    isAuthenticated,
+    addToast,
   } = useApp();
 
   const [searchParams, setSearchParams] = useSearchParams();
@@ -30,58 +46,136 @@ export const JobMatchingPage = () => {
   const detailsRef = useRef(null);
   const listRef = useRef(null);
 
-  const selectedJobId = searchParams.get('selected') || jobs[0]?.id;
+  const [liveJobs, setLiveJobs] = useState([]);
+  const [isLoadingJobs, setIsLoadingJobs] = useState(false);
+  const [isMatching, setIsMatching] = useState(false);
+  const [jobsError, setJobsError] = useState('');
+  const [skillsInput, setSkillsInput] = useState('');
+  const [latestResumeFile, setLatestResumeFile] = useState('');
+  const [matchSummary, setMatchSummary] = useState(null);
 
-  // Filter & sort states
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedLocation, setSelectedLocation] = useState('all');
   const [selectedRemote, setSelectedRemote] = useState('all');
   const [selectedExperience, setSelectedExperience] = useState('all');
-  const [minMatch, setMinMatch] = useState(80);
+  const [minMatch, setMinMatch] = useState(0);
   const [selectedTag, setSelectedTag] = useState('');
   const [sortBy, setSortBy] = useState('default');
 
-  // Apply modal
   const [applyModalJob, setApplyModalJob] = useState(null);
   const [coverNote, setCoverNote] = useState('');
+  const [isApplying, setIsApplying] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!isAuthenticated || !authToken) {
+      setLiveJobs([]);
+      setMatchSummary(null);
+      setJobsError('');
+      return undefined;
+    }
+
+    const loadData = async () => {
+      setIsLoadingJobs(true);
+      setJobsError('');
+      try {
+        const [jobsResp, historyResp] = await Promise.all([
+          fetchJobs(authToken),
+          fetchResumeHistory(authToken).catch(() => []),
+        ]);
+        if (cancelled) return;
+
+        setLiveJobs(Array.isArray(jobsResp) ? jobsResp : []);
+
+        if (Array.isArray(historyResp) && historyResp.length > 0) {
+          const latest = historyResp[0];
+          setLatestResumeFile(latest.fileName || '');
+          if (Array.isArray(latest.skillsDetected) && latest.skillsDetected.length > 0) {
+            setSkillsInput((prev) => prev || latest.skillsDetected.join(', '));
+          }
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setJobsError(err.message || 'Unable to load jobs from backend.');
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoadingJobs(false);
+        }
+      }
+    };
+
+    loadData();
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, authToken]);
+
+  const normalizedJobs = useMemo(() => {
+    if (isAuthenticated) {
+      return liveJobs.map((job) => ({
+        ...job,
+        tags: job.requiredSkills || [],
+        matchedSkills: job.matchedSkills || [],
+        missingSkills: job.missingSkills || [],
+        responsibilities: job.responsibilities || [],
+        requirements: job.requirements || [],
+      }));
+    }
+
+    return demoJobs.map((job) => ({
+      ...job,
+      requiredSkills: job.tags || [],
+      matchedSkills: [],
+      missingSkills: [],
+      matchExplanation: null,
+      matchSource: 'DEMO_PREVIEW',
+      saved: savedJobIds.includes(job.id),
+      applied: applications.some((app) => app.jobId === job.id && app.stage !== 'saved'),
+    }));
+  }, [isAuthenticated, liveJobs, demoJobs, savedJobIds, applications]);
+
+  const selectedJobId = searchParams.get('selected') || normalizedJobs[0]?.id;
 
   const uniqueLocations = useMemo(
-    () => Array.from(new Set(jobs.map((j) => j.location))),
-    [jobs]
+    () => Array.from(new Set(normalizedJobs.map((j) => j.location).filter(Boolean))),
+    [normalizedJobs]
   );
 
   const allTags = useMemo(
-    () => Array.from(new Set(jobs.flatMap((j) => j.tags))),
-    [jobs]
+    () => Array.from(new Set(normalizedJobs.flatMap((j) => j.tags || []))),
+    [normalizedJobs]
   );
 
   const filteredJobs = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
 
-    const filtered = jobs.filter((job) => {
+    const filtered = normalizedJobs.filter((job) => {
       const matchesSearch =
         !query ||
         job.title.toLowerCase().includes(query) ||
         job.company.toLowerCase().includes(query) ||
-        job.tags.some((t) => t.toLowerCase().includes(query));
+        (job.tags || []).some((t) => t.toLowerCase().includes(query));
 
       const matchesLocation =
         selectedLocation === 'all' || job.location === selectedLocation;
 
       const matchesRemote =
         selectedRemote === 'all' ||
-        job.remoteType.toLowerCase().includes(selectedRemote.toLowerCase());
+        (job.remoteType || '').toLowerCase().includes(selectedRemote.toLowerCase());
 
+      const expLower = (job.experienceLevel || '').toLowerCase();
       const matchesExperience =
         selectedExperience === 'all' ||
-        (selectedExperience === 'senior' &&
-          job.experienceLevel.toLowerCase().includes('senior')) ||
+        (selectedExperience === 'entry' &&
+          (expLower.includes('entry') || expLower.includes('mid'))) ||
+        (selectedExperience === 'senior' && expLower.includes('senior')) ||
         (selectedExperience === 'staff' &&
-          (job.experienceLevel.toLowerCase().includes('staff') ||
-            job.experienceLevel.toLowerCase().includes('lead')));
+          (expLower.includes('staff') || expLower.includes('lead')));
 
-      const matchesScore = job.matchScore >= minMatch;
-      const matchesTag = !selectedTag || job.tags.includes(selectedTag);
+      const score = job.matchScore;
+      const matchesScore = minMatch === 0 || (typeof score === 'number' && score >= minMatch);
+      const matchesTag = !selectedTag || (job.tags || []).includes(selectedTag);
 
       return (
         matchesSearch &&
@@ -94,35 +188,32 @@ export const JobMatchingPage = () => {
     });
 
     if (sortBy === 'match') {
-      return [...filtered].sort((a, b) => b.matchScore - a.matchScore);
+      return [...filtered].sort((a, b) => (b.matchScore ?? -1) - (a.matchScore ?? -1));
     }
     return filtered;
   }, [
-    jobs,
+    normalizedJobs,
     searchTerm,
     selectedLocation,
     selectedRemote,
     selectedExperience,
     minMatch,
     selectedTag,
-    sortBy
+    sortBy,
   ]);
 
   const activeJob =
     filteredJobs.find((j) => j.id === selectedJobId) ||
-    jobs.find((j) => j.id === selectedJobId) ||
+    normalizedJobs.find((j) => j.id === selectedJobId) ||
     filteredJobs[0] ||
-    jobs[0];
-
-  const isJobApplied = (jobId) =>
-    applications.some((app) => app.jobId === jobId && app.stage !== 'saved');
+    normalizedJobs[0];
 
   const handleResetFilters = () => {
     setSearchTerm('');
     setSelectedLocation('all');
     setSelectedRemote('all');
     setSelectedExperience('all');
-    setMinMatch(80);
+    setMinMatch(0);
     setSelectedTag('');
     setSortBy('default');
   };
@@ -136,58 +227,202 @@ export const JobMatchingPage = () => {
     }
   };
 
-  const handleApplySubmit = (e) => {
+  const handleRunMatching = async (e) => {
     e.preventDefault();
-    if (applyModalJob) {
-      applyForJob(applyModalJob.id, coverNote);
-      setApplyModalJob(null);
-      setCoverNote('');
+    setJobsError('');
+
+    if (!isAuthenticated || !authToken) {
+      addToast('Please sign in to run PostgreSQL job matching.', 'warning');
+      return;
+    }
+
+    const parsedSkills = skillsInput
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    setIsMatching(true);
+    try {
+      const summary = await runJobMatching(authToken, {
+        skills: parsedSkills,
+        useAi: true,
+      });
+      setLiveJobs(summary.jobs || []);
+      setMatchSummary(summary);
+      if (summary.jobs && summary.jobs.length > 0) {
+        setSearchParams({ selected: summary.jobs[0].id });
+      }
+      addToast(
+        summary.matchSource === 'GEMINI_AI'
+          ? 'AI Job Matching completed via Gemini AI and saved to PostgreSQL.'
+          : 'Job Matching completed using resume & skill overlap and saved to PostgreSQL.',
+        'success'
+      );
+    } catch (err) {
+      const msg = err.message || 'Failed to run job matching.';
+      setJobsError(msg);
+      addToast(msg, 'error');
+    } finally {
+      setIsMatching(false);
     }
   };
 
+  const handleToggleSave = async (job) => {
+    if (!isAuthenticated || !authToken) {
+      toggleSaveJob(job.id);
+      return;
+    }
+
+    try {
+      const updated = await toggleSaveJobApi(authToken, job.id);
+      setLiveJobs((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+      addToast(updated.saved ? 'Job saved to your account.' : 'Removed from saved jobs.', 'info');
+    } catch (err) {
+      addToast(err.message || 'Could not update saved status.', 'error');
+    }
+  };
+
+  const handleApplySubmit = async (e) => {
+    e.preventDefault();
+    if (!applyModalJob) return;
+
+    if (!isAuthenticated || !authToken) {
+      applyForJob(applyModalJob.id, coverNote);
+      setApplyModalJob(null);
+      setCoverNote('');
+      return;
+    }
+
+    setIsApplying(true);
+    try {
+      const updated = await applyToJobApi(authToken, applyModalJob.id, coverNote);
+      setLiveJobs((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+      addToast(`Application submitted for ${updated.title} at ${updated.company}.`, 'success');
+      setApplyModalJob(null);
+      setCoverNote('');
+    } catch (err) {
+      addToast(err.message || 'Could not submit application.', 'error');
+    } finally {
+      setIsApplying(false);
+    }
+  };
+
+  const formatSourceLabel = (source) => {
+    if (source === 'GEMINI_AI') return 'Gemini AI Match';
+    if (source === 'SKILL_OVERLAP') return 'Skill Overlap Match';
+    return 'Sample Preview';
+  };
+
   return (
-    <div className="space-y-6">
-      {/* 1. Header */}
-      <section className="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-            Find Your Next Opportunity
-          </h1>
-          <p className="text-sm text-slate-600 mt-1">
-            Explore sample openings matched against your skills, work preferences, and target level.
-          </p>
-        </div>
+    <div className="space-y-7">
+      <PageHeader
+        tinted
+        breadcrumbs={[
+          { label: 'Dashboard', to: '/dashboard' },
+          { label: 'AI Job Matching' },
+        ]}
+        badge={
+          <>
+            <Sparkles className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+            <span>AI Job Matching Engine</span>
+          </>
+        }
+        badgeTone="violet"
+        title="Find roles tailored to your real skills"
+        subtitle={
+          isAuthenticated
+            ? 'Match open postings in PostgreSQL against your analyzed resume skills, inspect gaps, and save or apply seamlessly.'
+            : 'Explore curated roles below, or sign in to run live PostgreSQL & Gemini AI job matching.'
+        }
+        actions={
+          <div className="text-xs font-semibold text-slate-800 dark:text-slate-200 bg-slate-50 dark:bg-[#090D18] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 shadow-subtle">
+            Showing {filteredJobs.length} of {normalizedJobs.length} jobs
+          </div>
+        }
+      />
 
-        <div className="text-xs font-semibold text-slate-800 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200 self-start sm:self-auto shrink-0">
-          Showing {filteredJobs.length} of {jobs.length} jobs
-        </div>
-      </section>
+      {!isAuthenticated ? (
+        <StatusNotice
+          tone="warning"
+          title="Sign in for Real Job Matching & Persistence"
+          action={
+            <Link
+              to="/login"
+              className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold inline-block"
+            >
+              Sign In
+            </Link>
+          }
+        >
+          Showing sample preview listings below. Sign in to match against your saved resume skills and persist Save / Apply actions in PostgreSQL.
+        </StatusNotice>
+      ) : (
+        <form onSubmit={handleRunMatching} className="ciq-card p-5 sm:p-6 space-y-3.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <label
+                htmlFor="matching-skills-input"
+                className="text-xs font-bold text-slate-900 dark:text-white block"
+              >
+                Your Skills for Job Matching
+              </label>
+              <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                {latestResumeFile
+                  ? `Pre-loaded from latest analyzed resume (${latestResumeFile}). Edit or append comma-separated skills.`
+                  : 'Enter comma-separated skills (or upload a PDF in Resume Analyzer to auto-populate).'}
+              </p>
+            </div>
 
-      {/* 2. Search & Filters */}
-      <section
-        aria-label="Job Search and Filters"
-        className="bg-white rounded-xl border border-slate-200 p-4 space-y-3"
-      >
+            {matchSummary && (
+              <span className="text-[11px] font-semibold px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30 self-start sm:self-auto">
+                {formatSourceLabel(matchSummary.matchSource)}
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-3">
+            <input
+              id="matching-skills-input"
+              type="text"
+              value={skillsInput}
+              onChange={(e) => setSkillsInput(e.target.value)}
+              placeholder="e.g. Java, Spring Boot, PostgreSQL, React, Docker"
+              className="ciq-input flex-1 text-xs sm:text-sm py-2.5"
+            />
+            <button
+              type="submit"
+              disabled={isMatching || isLoadingJobs}
+              className="px-5 py-2.5 rounded-xl bg-gradient-to-b from-indigo-500 to-indigo-600 hover:from-indigo-400 hover:to-indigo-500 text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 shrink-0 border border-indigo-400/30 shadow-subtle transition-all disabled:opacity-50"
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>{isMatching ? 'Matching...' : 'Match Jobs to My Skills'}</span>
+            </button>
+          </div>
+
+          {jobsError && <StatusNotice tone="error">{jobsError}</StatusNotice>}
+        </form>
+      )}
+
+      {/* Search & Filters */}
+      <section aria-label="Job Search and Filters" className="ciq-card p-4 sm:p-5 space-y-3.5">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-          {/* Search Input */}
           <div className="relative sm:col-span-2">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-500 dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search job title, company, or skills..."
-              className="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 rounded-lg focus:border-blue-600 bg-slate-50 focus:bg-white text-slate-900"
+              className="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 dark:border-slate-800 rounded-xl focus:border-indigo-500 bg-slate-50 dark:bg-[#090D18] text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:text-slate-400"
             />
           </div>
 
-          {/* Location Filter */}
           <div>
             <select
               aria-label="Filter by location"
               value={selectedLocation}
               onChange={(e) => setSelectedLocation(e.target.value)}
-              className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:border-blue-600 bg-slate-50 font-medium text-slate-700"
+              className="ciq-select"
             >
               <option value="all">All Locations</option>
               {uniqueLocations.map((loc) => (
@@ -198,13 +433,12 @@ export const JobMatchingPage = () => {
             </select>
           </div>
 
-          {/* Work Mode Filter */}
           <div>
             <select
               aria-label="Filter by job type"
               value={selectedRemote}
               onChange={(e) => setSelectedRemote(e.target.value)}
-              className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:border-blue-600 bg-slate-50 font-medium text-slate-700"
+              className="ciq-select"
             >
               <option value="all">All Job Types</option>
               <option value="remote">Remote</option>
@@ -213,27 +447,26 @@ export const JobMatchingPage = () => {
             </select>
           </div>
 
-          {/* Experience Filter */}
           <div>
             <select
               aria-label="Filter by experience level"
               value={selectedExperience}
               onChange={(e) => setSelectedExperience(e.target.value)}
-              className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:border-blue-600 bg-slate-50 font-medium text-slate-700"
+              className="ciq-select"
             >
               <option value="all">All Experience</option>
-              <option value="senior">Senior (4-5+ yrs)</option>
+              <option value="entry">Entry / Mid (1-4 yrs)</option>
+              <option value="senior">Senior (4+ yrs)</option>
               <option value="staff">Lead / Staff (7+ yrs)</option>
             </select>
           </div>
 
-          {/* Sort Option */}
           <div>
             <select
               aria-label="Sort jobs"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:border-blue-600 bg-slate-50 font-medium text-slate-700"
+              className="ciq-select"
             >
               <option value="default">Sort: Featured</option>
               <option value="match">Sort: Highest Match</option>
@@ -241,19 +474,18 @@ export const JobMatchingPage = () => {
           </div>
         </div>
 
-        {/* Second Row: Min Match Slider, Skill Tags & Reset */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-2.5 border-t border-slate-100">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-3 border-t border-slate-200/80 dark:border-slate-800/80">
           <div className="flex items-center gap-1.5 flex-wrap text-xs">
-            <span className="text-slate-500 text-[11px] font-medium mr-1">Skills:</span>
+            <span className="text-slate-600 dark:text-slate-400 text-[11px] font-semibold mr-1">Skills:</span>
             {allTags.slice(0, 8).map((tag) => (
               <button
                 key={tag}
                 type="button"
                 onClick={() => setSelectedTag(selectedTag === tag ? '' : tag)}
-                className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
+                className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border transition-colors ${
                   selectedTag === tag
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    ? 'bg-indigo-600 text-white border-indigo-500'
+                    : 'bg-slate-50 dark:bg-[#090D18] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:border-slate-700'
                 }`}
               >
                 {tag}
@@ -263,24 +495,24 @@ export const JobMatchingPage = () => {
 
           <div className="flex items-center gap-3 shrink-0">
             <div className="flex items-center gap-2 text-xs">
-              <span className="text-slate-500 whitespace-nowrap">Min Match:</span>
+              <span className="text-slate-600 dark:text-slate-400 whitespace-nowrap">Min Match:</span>
               <input
                 type="range"
-                min="75"
-                max="95"
-                step="5"
+                min="0"
+                max="90"
+                step="10"
                 value={minMatch}
                 onChange={(e) => setMinMatch(Number(e.target.value))}
                 aria-label="Minimum match percentage"
-                className="w-24 accent-blue-600"
+                className="w-24 accent-indigo-500"
               />
-              <span className="font-semibold text-blue-700 w-9">{minMatch}%+</span>
+              <span className="font-bold text-indigo-700 dark:text-indigo-300 w-9">{minMatch}%+</span>
             </div>
 
             <button
               type="button"
               onClick={handleResetFilters}
-              className="px-3 py-1.5 text-xs font-medium text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap"
+              className="px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-50 dark:bg-[#090D18] hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl transition-colors whitespace-nowrap"
             >
               Clear Filters
             </button>
@@ -288,8 +520,13 @@ export const JobMatchingPage = () => {
         </div>
       </section>
 
-      {/* Main Split Layout: 3. Job Listings & 4. Job Details */}
-      {filteredJobs.length === 0 ? (
+      {/* Main Split View */}
+      {isLoadingJobs ? (
+        <div className="ciq-card p-12 text-center space-y-3">
+          <div className="w-8 h-8 rounded-full border-2 border-indigo-200 dark:border-indigo-500/30 border-t-indigo-400 animate-spin mx-auto" />
+          <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">Loading jobs from PostgreSQL...</p>
+        </div>
+      ) : filteredJobs.length === 0 ? (
         <EmptyState
           icon={Briefcase}
           title="No job openings match your filters"
@@ -299,37 +536,30 @@ export const JobMatchingPage = () => {
         />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* 3. Job Listings */}
           <div ref={listRef} className="lg:col-span-5 space-y-3">
             {filteredJobs.map((job) => {
               const isSelected = activeJob?.id === job.id;
-              const isSaved = savedJobIds.includes(job.id);
-              const applied = isJobApplied(job.id);
+              const isSaved = Boolean(job.saved);
+              const applied = Boolean(job.applied);
 
               return (
                 <div
                   key={job.id}
                   onClick={() => handleSelectJob(job.id)}
-                  className={`bg-white rounded-xl border p-4 cursor-pointer transition-colors ${
+                  className={`rounded-2xl border p-4 sm:p-5 cursor-pointer transition-all ${
                     isSelected
-                      ? 'border-blue-600 bg-blue-50/20'
-                      : 'border-slate-200 hover:border-slate-300'
+                      ? 'bg-indigo-50/70 dark:bg-[#121B33] border-indigo-400 dark:border-indigo-500/60 shadow-card-hover'
+                      : 'bg-white dark:bg-[#0F1629]/95 border-slate-200 dark:border-slate-800/90 shadow-card hover:border-indigo-300 dark:hover:border-indigo-500/35 hover:bg-indigo-50/70 dark:hover:bg-[#11192E]'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-start gap-3 min-w-0">
-                      <img
-                        src={job.companyLogo}
-                        alt={job.company}
-                        className="w-10 h-10 rounded-lg object-cover border border-slate-200 shrink-0"
-                      />
+                      <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-200 dark:border-indigo-500/30 text-indigo-700 dark:text-indigo-300 font-bold text-sm flex items-center justify-center shrink-0">
+                        {job.company?.charAt(0) || 'C'}
+                      </div>
                       <div className="min-w-0">
-                        <h3 className="text-sm font-semibold text-slate-900 leading-snug">
-                          {job.title}
-                        </h3>
-                        <p className="text-xs font-medium text-slate-600 mt-0.5">
-                          {job.company}
-                        </p>
+                        <h3 className="text-sm font-bold text-slate-900 dark:text-white leading-snug">{job.title}</h3>
+                        <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mt-0.5">{job.company}</p>
                       </div>
                     </div>
 
@@ -337,43 +567,49 @@ export const JobMatchingPage = () => {
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        toggleSaveJob(job.id);
+                        handleToggleSave(job);
                       }}
                       aria-label={isSaved ? `Unsave ${job.title}` : `Save ${job.title}`}
-                      className={`p-1.5 rounded-lg border transition-colors shrink-0 ${
+                      className={`p-2 rounded-xl border transition-colors shrink-0 ${
                         isSaved
-                          ? 'border-blue-200 bg-blue-50 text-blue-600'
-                          : 'border-slate-200 text-slate-400 hover:text-slate-700'
+                          ? 'border-indigo-300 dark:border-indigo-500/40 bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'
+                          : 'border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-800 dark:text-slate-200'
                       }`}
                       title={isSaved ? 'Saved' : 'Save job'}
                     >
-                      <Bookmark className={`w-3.5 h-3.5 ${isSaved ? 'fill-blue-600' : ''}`} />
+                      <Bookmark className={`w-3.5 h-3.5 ${isSaved ? 'fill-indigo-400' : ''}`} />
                     </button>
                   </div>
 
                   <div className="mt-3 flex items-center justify-between gap-2 text-xs">
-                    <span className="font-semibold text-slate-900">{job.salaryRange}</span>
-                    <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-                      {job.matchScore}% Match
-                    </span>
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">{job.salaryRange}</span>
+                    {typeof job.matchScore === 'number' ? (
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30">
+                        {job.matchScore}% Match
+                      </span>
+                    ) : (
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                        Not matched yet
+                      </span>
+                    )}
                   </div>
 
-                  <div className="mt-2 flex items-center gap-2 text-[11px] text-slate-600 flex-wrap">
+                  <div className="mt-2 flex items-center gap-2 text-[11px] text-slate-600 dark:text-slate-400 flex-wrap">
                     <span className="inline-flex items-center gap-1">
-                      <MapPin className="w-3 h-3 text-slate-400" />
+                      <MapPin className="w-3 h-3 text-slate-500 dark:text-slate-400" />
                       {job.location}
                     </span>
-                    <span className="text-slate-300">·</span>
+                    <span className="text-slate-700">&middot;</span>
                     <span>{job.remoteType}</span>
-                    <span className="text-slate-300">·</span>
+                    <span className="text-slate-700">&middot;</span>
                     <span>{job.experienceLevel}</span>
                   </div>
 
-                  <div className="mt-2.5 flex items-center gap-1.5 flex-wrap">
-                    {job.tags.slice(0, 3).map((tag) => (
+                  <div className="mt-3 flex items-center gap-1.5 flex-wrap">
+                    {(job.tags || []).slice(0, 4).map((tag) => (
                       <span
                         key={tag}
-                        className="text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded border border-slate-200/70"
+                        className="text-[11px] font-medium bg-slate-50 dark:bg-[#090D18] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 px-2 py-0.5 rounded-md"
                       >
                         {tag}
                       </span>
@@ -381,7 +617,7 @@ export const JobMatchingPage = () => {
                   </div>
 
                   {applied && (
-                    <div className="mt-3 pt-2 border-t border-slate-100 flex items-center gap-1.5 text-[11px] text-emerald-700 font-semibold">
+                    <div className="mt-3 pt-2.5 border-t border-slate-200 dark:border-slate-800 flex items-center gap-1.5 text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
                       <Check className="w-3.5 h-3.5" />
                       <span>Applied</span>
                     </div>
@@ -391,40 +627,35 @@ export const JobMatchingPage = () => {
             })}
           </div>
 
-          {/* 4. Job Details Pane */}
           {activeJob && (
             <div
               ref={detailsRef}
-              className="lg:col-span-7 bg-white rounded-xl border border-slate-200 p-5 sm:p-6 space-y-6 lg:sticky lg:top-20"
+              className="lg:col-span-7 ciq-card p-6 sm:p-7 space-y-6 lg:sticky lg:top-20"
             >
-              {/* Mobile jump back to list */}
-              <div className="lg:hidden pb-2 border-b border-slate-100">
+              <div className="lg:hidden pb-2 border-b border-slate-200 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => listRef.current?.scrollIntoView({ behavior: 'smooth' })}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Back to job listings</span>
                 </button>
               </div>
 
-              {/* Details Header */}
-              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b border-slate-200">
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b border-slate-200 dark:border-slate-800">
                 <div className="flex items-start gap-3.5 min-w-0">
-                  <img
-                    src={activeJob.companyLogo}
-                    alt={activeJob.company}
-                    className="w-12 h-12 rounded-lg object-cover border border-slate-200 shrink-0"
-                  />
+                  <div className="w-12 h-12 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-200 dark:border-indigo-500/30 text-indigo-700 dark:text-indigo-300 font-bold text-base flex items-center justify-center shrink-0">
+                    {activeJob.company?.charAt(0) || 'C'}
+                  </div>
                   <div className="min-w-0">
-                    <h2 className="text-lg font-bold text-slate-900">{activeJob.title}</h2>
-                    <div className="flex items-center gap-2 text-xs text-slate-600 mt-1 flex-wrap">
-                      <span className="font-semibold text-slate-800">{activeJob.company}</span>
-                      <span className="text-slate-300">·</span>
+                    <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">{activeJob.title}</h2>
+                    <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 mt-1 flex-wrap">
+                      <span className="font-semibold text-slate-800 dark:text-slate-200">{activeJob.company}</span>
+                      <span className="text-slate-700">&middot;</span>
                       <span>{activeJob.location}</span>
-                      <span className="text-slate-300">·</span>
-                      <span className="text-blue-700 font-medium">{activeJob.remoteType}</span>
+                      <span className="text-slate-700">&middot;</span>
+                      <span className="text-indigo-700 dark:text-indigo-300 font-semibold">{activeJob.remoteType}</span>
                     </div>
                   </div>
                 </div>
@@ -432,30 +663,30 @@ export const JobMatchingPage = () => {
                 <div className="flex items-center gap-2 shrink-0 flex-wrap">
                   <button
                     type="button"
-                    onClick={() => toggleSaveJob(activeJob.id)}
-                    className={`px-3 py-2 rounded-lg text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors ${
-                      savedJobIds.includes(activeJob.id)
-                        ? 'border-blue-200 bg-blue-50 text-blue-700'
-                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    onClick={() => handleToggleSave(activeJob)}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors ${
+                      activeJob.saved
+                        ? 'border-indigo-300 dark:border-indigo-500/40 bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'
+                        : 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#090D18] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                     }`}
                   >
                     <Bookmark
                       className={`w-3.5 h-3.5 ${
-                        savedJobIds.includes(activeJob.id) ? 'fill-blue-600 text-blue-600' : ''
+                        activeJob.saved ? 'fill-indigo-400 text-indigo-600 dark:text-indigo-400' : ''
                       }`}
                     />
-                    <span>{savedJobIds.includes(activeJob.id) ? 'Saved' : 'Save Job'}</span>
+                    <span>{activeJob.saved ? 'Saved' : 'Save Job'}</span>
                   </button>
 
                   <button
                     type="button"
-                    disabled={isJobApplied(activeJob.id)}
+                    disabled={Boolean(activeJob.applied)}
                     onClick={() => setApplyModalJob(activeJob)}
-                    className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:bg-slate-100 disabled:text-slate-500 text-white font-semibold text-xs transition-colors inline-flex items-center gap-1.5"
+                    className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:bg-emerald-50 dark:disabled:bg-emerald-500/15 disabled:text-emerald-700 dark:disabled:text-emerald-300 disabled:border-emerald-200 dark:disabled:border-emerald-500/30 border border-indigo-400/25 text-white font-semibold text-xs transition-colors inline-flex items-center gap-1.5 shadow-subtle"
                   >
-                    {isJobApplied(activeJob.id) ? (
+                    {activeJob.applied ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                         <span>Applied</span>
                       </>
                     ) : (
@@ -465,105 +696,107 @@ export const JobMatchingPage = () => {
                 </div>
               </div>
 
-              {/* Match Analysis */}
-              <div className="bg-slate-50 rounded-lg p-4 border border-slate-200">
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-xs font-semibold text-slate-900">
-                    Match Breakdown (Sample Fit Score)
-                  </span>
-                  <span className="text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full">
-                    {activeJob.matchScore}% Overall Match
+              {typeof activeJob.matchScore === 'number' && (
+                <div className="bg-slate-50 dark:bg-[#090D18] rounded-2xl p-5 border border-indigo-200/80 dark:border-indigo-500/25 space-y-4">
+                  <div className="flex items-center justify-between gap-4 flex-wrap">
+                    <div className="flex items-center gap-4">
+                      <ScoreRing score={activeJob.matchScore} size={74} strokeWidth={6} label="Match" />
+                      <div>
+                        <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30 inline-block mb-1">
+                          {formatSourceLabel(activeJob.matchSource)}
+                        </span>
+                        <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                          {activeJob.matchScore}% Overall Compatibility
+                        </h3>
+                      </div>
+                    </div>
+                  </div>
+
+                  <ProgressBar value={activeJob.matchScore} tone="violet" />
+
+                  {activeJob.matchExplanation && (
+                    <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                      {activeJob.matchExplanation}
+                    </p>
+                  )}
+
+                  {(activeJob.matchedSkills?.length > 0 || activeJob.missingSkills?.length > 0) && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+                      <div className="p-3.5 rounded-xl bg-white dark:bg-[#0F1629] border border-emerald-200/80 dark:border-emerald-500/25">
+                        <p className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 mb-2">
+                          Matched Skills ({activeJob.matchedSkills.length})
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {activeJob.matchedSkills.map((skill) => (
+                            <span
+                              key={skill}
+                              className="text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-md border border-emerald-200/80 dark:border-emerald-500/25"
+                            >
+                              {skill}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="p-3.5 rounded-xl bg-white dark:bg-[#0F1629] border border-amber-200/80 dark:border-amber-500/25">
+                        <p className="text-[11px] font-bold text-amber-800 dark:text-amber-300 mb-2">
+                          Missing Skills ({activeJob.missingSkills.length})
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {activeJob.missingSkills.length > 0 ? (
+                            activeJob.missingSkills.map((skill) => (
+                              <span
+                                key={skill}
+                                className="text-[11px] font-semibold bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 px-2 py-0.5 rounded-md border border-amber-200/80 dark:border-amber-500/25"
+                              >
+                                {skill}
+                              </span>
+                            ))
+                          ) : (
+                            <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                              All required skills matched!
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#090D18]">
+                  <span className="text-slate-600 dark:text-slate-400 block text-[11px]">Salary Range</span>
+                  <span className="font-bold text-slate-900 dark:text-white mt-0.5 block">
+                    {activeJob.salaryRange}
                   </span>
                 </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                  <div>
-                    <span className="text-slate-500 text-[11px] block">Skills Match</span>
-                    <span className="font-semibold text-slate-900">
-                      {activeJob.matchBreakdown.skills}%
-                    </span>
-                    <div className="w-full bg-slate-200 h-1.5 rounded-full mt-1 overflow-hidden">
-                      <div
-                        className="bg-blue-600 h-full"
-                        style={{ width: `${activeJob.matchBreakdown.skills}%` }}
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 text-[11px] block">Experience Fit</span>
-                    <span className="font-semibold text-slate-900">
-                      {activeJob.matchBreakdown.experience}%
-                    </span>
-                    <div className="w-full bg-slate-200 h-1.5 rounded-full mt-1 overflow-hidden">
-                      <div
-                        className="bg-blue-600 h-full"
-                        style={{ width: `${activeJob.matchBreakdown.experience}%` }}
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 text-[11px] block">Tech Stack</span>
-                    <span className="font-semibold text-slate-900">
-                      {activeJob.matchBreakdown.techStack}%
-                    </span>
-                    <div className="w-full bg-slate-200 h-1.5 rounded-full mt-1 overflow-hidden">
-                      <div
-                        className="bg-blue-600 h-full"
-                        style={{ width: `${activeJob.matchBreakdown.techStack}%` }}
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 text-[11px] block">Role Alignment</span>
-                    <span className="font-semibold text-slate-900">
-                      {activeJob.matchBreakdown.cultureFit}%
-                    </span>
-                    <div className="w-full bg-slate-200 h-1.5 rounded-full mt-1 overflow-hidden">
-                      <div
-                        className="bg-blue-600 h-full"
-                        style={{ width: `${activeJob.matchBreakdown.cultureFit}%` }}
-                      />
-                    </div>
-                  </div>
+                <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#090D18]">
+                  <span className="text-slate-600 dark:text-slate-400 block text-[11px]">Experience Level</span>
+                  <span className="font-bold text-slate-900 dark:text-white mt-0.5 block">
+                    {activeJob.experienceLevel}
+                  </span>
                 </div>
               </div>
 
-              {/* Compensation & Role Meta */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                <div className="p-3 rounded-lg border border-slate-200 bg-slate-50/50">
-                  <span className="text-slate-500 block text-[11px]">Salary Range</span>
-                  <span className="font-semibold text-slate-900">{activeJob.salaryRange}</span>
-                </div>
-                <div className="p-3 rounded-lg border border-slate-200 bg-slate-50/50">
-                  <span className="text-slate-500 block text-[11px]">Experience Level</span>
-                  <span className="font-semibold text-slate-900">{activeJob.experienceLevel}</span>
-                </div>
-                <div className="p-3 rounded-lg border border-slate-200 bg-slate-50/50">
-                  <span className="text-slate-500 block text-[11px]">Posted</span>
-                  <span className="font-semibold text-slate-900">
-                    {activeJob.postedDate} · {activeJob.applicantCount} applicants
-                  </span>
-                </div>
-              </div>
-
-              {/* Job Description */}
               <div>
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-2">
                   Job Description
                 </h3>
-                <p className="text-xs text-slate-700 leading-relaxed">{activeJob.description}</p>
+                <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                  {activeJob.description}
+                </p>
               </div>
 
-              {/* Required Skills Tags */}
               <div>
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
-                  Key Skills
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-2">
+                  Required Skills
                 </h3>
                 <div className="flex flex-wrap gap-1.5">
-                  {activeJob.tags.map((tag) => (
+                  {(activeJob.tags || []).map((tag) => (
                     <span
                       key={tag}
-                      className="text-xs bg-slate-50 text-slate-800 px-2.5 py-1 rounded-md border border-slate-200"
+                      className="text-xs font-medium bg-slate-50 dark:bg-[#090D18] text-slate-800 dark:text-slate-200 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-800"
                     >
                       {tag}
                     </span>
@@ -571,43 +804,44 @@ export const JobMatchingPage = () => {
                 </div>
               </div>
 
-              {/* Responsibilities */}
-              <div>
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
-                  Responsibilities
-                </h3>
-                <ul className="space-y-1.5 text-xs text-slate-700">
-                  {activeJob.responsibilities.map((resp, idx) => (
-                    <li key={idx} className="flex items-start gap-2">
-                      <span className="w-1.5 h-1.5 rounded-full bg-blue-600 mt-1.5 shrink-0" />
-                      <span>{resp}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              {activeJob.responsibilities?.length > 0 && (
+                <div>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-2">
+                    Responsibilities
+                  </h3>
+                  <ul className="space-y-1.5 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
+                    {activeJob.responsibilities.map((resp, idx) => (
+                      <li key={idx} className="flex items-start gap-2.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 mt-2 shrink-0" />
+                        <span>{resp}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
-              {/* Qualifications */}
-              <div>
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
-                  Qualifications
-                </h3>
-                <ul className="space-y-1.5 text-xs text-slate-700">
-                  {activeJob.requirements.map((req, idx) => (
-                    <li key={idx} className="flex items-start gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 mt-0.5 shrink-0" />
-                      <span>{req}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              {activeJob.requirements?.length > 0 && (
+                <div>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-2">
+                    Qualifications
+                  </h3>
+                  <ul className="space-y-1.5 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
+                    {activeJob.requirements.map((req, idx) => (
+                      <li key={idx} className="flex items-start gap-2.5">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" />
+                        <span>{req}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
-              {/* Interview Prep Link */}
-              <div className="pt-4 border-t border-slate-200 flex items-center justify-between gap-2 text-xs flex-wrap">
-                <span className="text-slate-600">Preparing for interviews for this role?</span>
+              <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 text-xs flex-wrap">
+                <span className="text-slate-600 dark:text-slate-400">Preparing for interviews for this role?</span>
                 <button
                   type="button"
                   onClick={() => navigate('/interview-prep')}
-                  className="font-semibold text-blue-600 hover:text-blue-700 inline-flex items-center gap-1"
+                  className="font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 inline-flex items-center gap-1"
                 >
                   <span>Practice Interview Questions</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -618,7 +852,6 @@ export const JobMatchingPage = () => {
         </div>
       )}
 
-      {/* Application Modal */}
       {applyModalJob && (
         <Modal
           isOpen={!!applyModalJob}
@@ -627,45 +860,46 @@ export const JobMatchingPage = () => {
           subtitle={applyModalJob.title}
         >
           <form onSubmit={handleApplySubmit} className="space-y-4">
-            <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 text-xs">
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#090D18] border border-slate-200 dark:border-slate-800 text-xs">
               <div className="flex items-center justify-between mb-1">
-                <span className="font-semibold text-slate-800">Selected Resume (Demo):</span>
-                <span className="text-blue-700 font-semibold">
-                  {resumeData?.atsCompatibilityScore ?? 88} ATS Score
+                <span className="font-semibold text-slate-700 dark:text-slate-300">Role Match:</span>
+                <span className="text-indigo-700 dark:text-indigo-300 font-bold">
+                  {typeof applyModalJob.matchScore === 'number'
+                    ? `${applyModalJob.matchScore}% Match`
+                    : 'Not matched yet'}
                 </span>
               </div>
-              <p className="text-slate-600">
-                {resumeData?.fileName || 'Alex_Chen_Senior_FullStack_2026.pdf'}
-              </p>
+              {latestResumeFile && (
+                <p className="text-slate-600 dark:text-slate-400">Latest resume: {latestResumeFile}</p>
+              )}
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
-                Note to Hiring Team (Optional)
-              </label>
+              <label className="ciq-label">Note to Hiring Team (Optional)</label>
               <textarea
                 rows={3}
                 value={coverNote}
                 onChange={(e) => setCoverNote(e.target.value)}
                 placeholder="Share a brief note about your interest and relevant experience..."
-                className="w-full p-2.5 text-xs border border-slate-300 rounded-lg focus:border-blue-600 bg-white text-slate-900"
+                className="ciq-input text-xs"
               />
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
               <button
                 type="button"
                 onClick={() => setApplyModalJob(null)}
-                className="px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg"
+                className="px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.06] rounded-xl"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg inline-flex items-center gap-1.5"
+                disabled={isApplying}
+                className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-xl inline-flex items-center gap-1.5 disabled:opacity-50"
               >
                 <Send className="w-3.5 h-3.5" />
-                <span>Submit Application (Demo)</span>
+                <span>{isApplying ? 'Submitting...' : 'Submit Application'}</span>
               </button>
             </div>
           </form>
