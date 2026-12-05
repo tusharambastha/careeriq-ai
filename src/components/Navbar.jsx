@@ -209,9 +209,9 @@ export const Navbar = () => {
         className="bg-white/90 dark:bg-[#070B14]/85 backdrop-blur-md border-b border-slate-200 dark:border-white/[0.08] sticky top-0 z-40 transition-colors"
       >
         <nav aria-label="Main Navigation" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16 gap-3">
-            {/* Far Left: Drawer Trigger + CareerIQ Brand */}
-            <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center justify-between h-16 gap-4">
+            {/* Far Left: Drawer Trigger + CareerIQ Brand + Inline Desktop Nav */}
+            <div className="flex items-center flex-1 min-w-0 gap-2.5 sm:gap-3">
               <button
                 type="button"
                 onClick={() => {
@@ -222,7 +222,7 @@ export const Navbar = () => {
                   setUserDropdownOpen(false);
                   setShowThemeMenu(false);
                 }}
-                className="p-2 -ml-1.5 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors"
+                className="p-2 -ml-1.5 rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors shrink-0"
                 aria-label="Open navigation sidebar"
                 aria-expanded={sidebarOpen}
                 title="Navigation Menu"
@@ -247,14 +247,14 @@ export const Navbar = () => {
               </Link>
 
               {/* Inline Desktop Nav */}
-              <div className="hidden xl:flex items-center gap-1 ml-3 pl-3 border-l border-slate-200 dark:border-slate-800">
-                {navLinks.slice(0, 5).map((link) => {
+              <div className="hidden xl:flex items-center gap-1 ml-2 pl-3 border-l border-slate-200 dark:border-slate-800 min-w-0 overflow-hidden">
+                {navLinks.slice(0, 4).map((link) => {
                   const active = isActive(link.path);
                   return (
                     <Link
                       key={link.path}
                       to={link.path}
-                      className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+                      className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                         active
                           ? 'bg-indigo-50 text-indigo-700 font-semibold border border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/25'
                           : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/[0.05]'
@@ -280,7 +280,7 @@ export const Navbar = () => {
                     setUserDropdownOpen(false);
                     setShowThemeMenu(false);
                   }}
-                  className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border text-xs font-medium transition-colors ${
+                  className={`inline-flex items-center justify-center h-9 w-9 2xl:w-auto 2xl:px-3 gap-1.5 rounded-xl border text-xs font-medium transition-colors ${
                     showSearch
                       ? 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/35'
                       : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50 dark:bg-[#0F1629] dark:text-slate-300 dark:border-slate-800 dark:hover:text-white dark:hover:border-slate-700'
@@ -290,7 +290,7 @@ export const Navbar = () => {
                   title="Search jobs and pages"
                 >
                   <Search className="w-3.5 h-3.5 shrink-0" />
-                  <span className="hidden sm:inline">Search</span>
+                  <span className="hidden 2xl:inline">Search</span>
                 </button>
 
                 {showSearch && (
@@ -411,7 +411,7 @@ export const Navbar = () => {
                     setUserDropdownOpen(false);
                     setShowThemeMenu(false);
                   }}
-                  className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border text-xs font-semibold transition-colors ${
+                  className={`inline-flex items-center justify-center h-9 px-2.5 gap-1.5 rounded-xl border text-xs font-semibold whitespace-nowrap transition-colors ${
                     showChatbot
                       ? 'bg-indigo-600 text-white border-indigo-500'
                       : 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30 dark:hover:bg-indigo-500/25'
@@ -421,7 +421,7 @@ export const Navbar = () => {
                   title="AI Quick Jump"
                 >
                   <Bot className="w-3.5 h-3.5 shrink-0" />
-                  <span className="hidden sm:inline">AI Quick Jump</span>
+                  <span className="hidden sm:inline">AI Jump</span>
                 </button>
 
                 {showChatbot && (
@@ -505,7 +505,7 @@ export const Navbar = () => {
                   value={currentRole}
                   disabled={isAuthenticated}
                   onChange={(e) => switchRole(e.target.value)}
-                  className={`text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-[#0F1629] border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 py-1.5 ${
+                  className={`h-9 max-w-[148px] text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-[#0F1629] border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 ${
                     isAuthenticated
                       ? 'opacity-75 cursor-not-allowed'
                       : 'hover:border-slate-300 dark:hover:border-slate-700 focus:border-indigo-500 cursor-pointer'
@@ -537,7 +537,7 @@ export const Navbar = () => {
                     setShowNotifications(false);
                     setUserDropdownOpen(false);
                   }}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-medium transition-colors ${
+                  className={`inline-flex items-center justify-center h-9 px-2.5 gap-1.5 rounded-xl border text-xs font-medium transition-colors ${
                     showThemeMenu
                       ? 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/35'
                       : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50 dark:bg-[#0F1629] dark:text-slate-300 dark:border-slate-800 dark:hover:text-white dark:hover:border-slate-700'
@@ -547,7 +547,7 @@ export const Navbar = () => {
                   title={`Theme: ${activeThemeOption.label}`}
                 >
                   <ActiveThemeIcon className="w-3.5 h-3.5 shrink-0" />
-                  <span className="hidden lg:inline">{activeThemeOption.label}</span>
+                  <span className="hidden 2xl:inline">{activeThemeOption.label}</span>
                   <ChevronDown className="w-3 h-3 opacity-70 hidden sm:block" />
                 </button>
 
@@ -603,7 +603,7 @@ export const Navbar = () => {
               {/* Directory Link */}
               <Link
                 to="/portal"
-                className={`hidden sm:inline-flex items-center justify-center p-2 rounded-xl border transition-colors ${
+                className={`hidden sm:inline-flex items-center justify-center h-9 w-9 rounded-xl border transition-colors ${
                   isActive('/portal')
                     ? 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/35'
                     : 'bg-white text-slate-500 border-slate-200 hover:text-slate-900 hover:bg-slate-50 dark:bg-[#0F1629] dark:text-slate-400 dark:border-slate-800 dark:hover:text-white dark:hover:border-slate-700'
@@ -625,7 +625,7 @@ export const Navbar = () => {
                     setUserDropdownOpen(false);
                     setShowThemeMenu(false);
                   }}
-                  className="p-2 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] rounded-xl relative transition-colors"
+                  className="inline-flex items-center justify-center h-9 w-9 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] rounded-xl relative transition-colors"
                   title="Notifications"
                   aria-label="Notifications"
                   aria-expanded={showNotifications}
@@ -684,24 +684,24 @@ export const Navbar = () => {
                     setShowChatbot(false);
                     setShowThemeMenu(false);
                   }}
-                  className="flex items-center gap-2 p-1 pr-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors"
+                  className="flex items-center gap-2 h-9 px-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors"
                   aria-expanded={userDropdownOpen}
                   aria-label="Account menu"
                 >
                   <img
                     src={user.avatar}
                     alt={user.name}
-                    className="w-8 h-8 rounded-full object-cover border border-slate-200 dark:border-slate-700"
+                    className="w-7 h-7 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0"
                   />
-                  <div className="hidden md:block text-left">
-                    <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 leading-tight">
+                  <div className="hidden md:block text-left max-w-[104px]">
+                    <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 leading-tight truncate">
                       {user.name}
                     </div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 capitalize leading-tight">
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400 capitalize leading-tight truncate">
                       {currentRole}
                     </div>
                   </div>
-                  <ChevronDown className="w-3.5 h-3.5 text-slate-400 hidden sm:block" />
+                  <ChevronDown className="w-3.5 h-3.5 text-slate-400 hidden sm:block shrink-0" />
                 </button>
 
                 {userDropdownOpen && (
