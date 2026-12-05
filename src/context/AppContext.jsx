@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import {
   MOCK_USER_PROFILES,
   MOCK_JOBS,
@@ -11,6 +11,7 @@ import {
   MOCK_ADMIN_METRICS
 } from '../data/mockData';
 import { loginUser, registerUser } from '../services/authApi';
+import { fetchJobs } from '../services/jobApi';
 
 const AUTH_STORAGE_KEY = 'careeriq_auth';
 
@@ -86,8 +87,11 @@ export const AppProvider = ({ children }) => {
     initialAuth ? buildAuthenticatedUser(initialAuth.user) : MOCK_USER_PROFILES.candidate
   );
   
-  // Jobs & Applications state
-  const [jobs, setJobs] = useState(MOCK_JOBS);
+  // Jobs & Applications state (demo jobs when unauthenticated, PostgreSQL jobs when authenticated)
+  const [jobs] = useState(MOCK_JOBS);
+  const [liveJobs, setLiveJobs] = useState([]);
+  const [isLoadingJobs, setIsLoadingJobs] = useState(false);
+  const [jobsError, setJobsError] = useState('');
   const [savedJobIds, setSavedJobIds] = useState(['job-01', 'job-06']);
   const [applications, setApplications] = useState(MOCK_APPLICATIONS);
   
@@ -104,6 +108,42 @@ export const AppProvider = ({ children }) => {
   
   // Demo banner dismissed
   const [showDemoBanner, setShowDemoBanner] = useState(true);
+
+  const loadLiveJobs = useCallback(async (tokenOverride = authToken) => {
+    if (!tokenOverride) {
+      setLiveJobs([]);
+      setJobsError('');
+      setIsLoadingJobs(false);
+      return [];
+    }
+    setIsLoadingJobs(true);
+    setJobsError('');
+    try {
+      const data = await fetchJobs(tokenOverride);
+      const list = Array.isArray(data) ? data : [];
+      setLiveJobs(list);
+      return list;
+    } catch (err) {
+      setJobsError(err.message || 'Unable to load jobs from backend.');
+      return [];
+    } finally {
+      setIsLoadingJobs(false);
+    }
+  }, [authToken]);
+
+  const syncLiveJobs = useCallback((updater) => {
+    setLiveJobs((prev) => (typeof updater === 'function' ? updater(prev) : Array.isArray(updater) ? updater : prev));
+  }, []);
+
+  useEffect(() => {
+    if (authToken && authUser) {
+      loadLiveJobs(authToken);
+    } else {
+      setLiveJobs([]);
+      setJobsError('');
+      setIsLoadingJobs(false);
+    }
+  }, [authToken, authUser, loadLiveJobs]);
 
   // Sync user profile when role or authUser changes (never overwrite authenticated user with demo user)
   useEffect(() => {
@@ -144,6 +184,8 @@ export const AppProvider = ({ children }) => {
     localStorage.removeItem(AUTH_STORAGE_KEY);
     setAuthToken(null);
     setAuthUser(null);
+    setLiveJobs([]);
+    setJobsError('');
     setCurrentRole('candidate');
     setUser(MOCK_USER_PROFILES.candidate);
   };
@@ -280,9 +322,18 @@ export const AppProvider = ({ children }) => {
   };
 
   const switchRole = (newRole) => {
+    if (authToken && authUser) {
+      addToast(
+        'View role is locked to your signed-in account. Sign out to preview other role workspaces.',
+        'warning'
+      );
+      return;
+    }
     setCurrentRole(newRole);
     addToast(`Switched active view persona to: ${newRole.toUpperCase()}`, 'info');
   };
+
+  const isAuthenticated = Boolean(authToken && authUser);
 
   return (
     <AppContext.Provider
@@ -292,11 +343,17 @@ export const AppProvider = ({ children }) => {
         user,
         authToken,
         authUser,
-        isAuthenticated: Boolean(authToken && authUser),
+        isAuthenticated,
         registerAccount,
         loginAccount,
         logout,
-        jobs,
+        jobs: isAuthenticated ? liveJobs : jobs,
+        demoJobs: jobs,
+        liveJobs,
+        isLoadingJobs,
+        jobsError,
+        refreshJobs: loadLiveJobs,
+        syncLiveJobs,
         savedJobIds,
         toggleSaveJob,
         applications,

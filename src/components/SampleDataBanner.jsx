@@ -36,20 +36,28 @@ export const SampleDataBanner = () => {
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <label htmlFor="banner-role-select" className="text-slate-500 dark:text-slate-400 hidden sm:inline">
-            View:
-          </label>
-          <select
-            id="banner-role-select"
-            value={currentRole}
-            onChange={(e) => switchRole(e.target.value)}
-            aria-label="Switch demo role"
-            className="text-xs font-medium text-slate-800 dark:text-slate-200 bg-white dark:bg-[#090D18] border border-slate-200 dark:border-slate-700/80 rounded-lg px-2 py-0.5 hover:border-slate-300 dark:hover:border-slate-600 focus:border-indigo-500 cursor-pointer"
-          >
-            <option value="candidate">Candidate</option>
-            <option value="recruiter">Recruiter</option>
-            <option value="admin">Admin</option>
-          </select>
+          {isAuthenticated ? (
+            <span className="text-[11px] font-semibold capitalize text-emerald-700 dark:text-emerald-300 bg-white/80 dark:bg-[#090D18] border border-emerald-200 dark:border-emerald-500/30 rounded-lg px-2.5 py-0.5">
+              {currentRole} (Signed In)
+            </span>
+          ) : (
+            <>
+              <label htmlFor="banner-role-select" className="text-slate-500 dark:text-slate-400 hidden sm:inline">
+                View:
+              </label>
+              <select
+                id="banner-role-select"
+                value={currentRole}
+                onChange={(e) => switchRole(e.target.value)}
+                aria-label="Switch demo role"
+                className="text-xs font-medium text-slate-800 dark:text-slate-200 bg-white dark:bg-[#090D18] border border-slate-200 dark:border-slate-700/80 rounded-lg px-2 py-0.5 hover:border-slate-300 dark:hover:border-slate-600 focus:border-indigo-500 cursor-pointer"
+              >
+                <option value="candidate">Candidate</option>
+                <option value="recruiter">Recruiter</option>
+                <option value="admin">Admin</option>
+              </select>
+            </>
+          )}
 
           <button
             type="button"

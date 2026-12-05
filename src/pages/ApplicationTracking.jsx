@@ -167,8 +167,8 @@ export const ApplicationTracking = () => {
 
   return (
     <div className="space-y-7">
-      <StatusNotice tone="info" title="Sample Application Tracker Module">
-        This tracker previews interactive List and Kanban stage management using client-side sample records ({applications.length} entries in this session). Saved &amp; applied jobs from the backend appear on the{' '}
+      <StatusNotice tone="warning" title="Sample Application Tracker Module (No Database Persistence)">
+        This tracker previews interactive List and Kanban stage management using client-side sample records ({applications.length} entries in browser memory only — changes are not saved to PostgreSQL). Real saved &amp; applied backend jobs appear on the{' '}
         <Link to="/jobs" className="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
           Job Matching
         </Link>{' '}

@@ -42,8 +42,8 @@ export const RecruiterDashboard = () => {
 
   return (
     <div className="space-y-7">
-      <StatusNotice tone="info" title="Sample Recruiter Workspace">
-        All requisition counts, funnel figures, and candidate profiles displayed on this screen are mock preview datasets.
+      <StatusNotice tone="warning" title="Sample Recruiter Workspace (No Database Persistence)">
+        All requisition counts, funnel metrics, shortlist selections, and candidate profiles shown here use client-side mock datasets for demonstration preview only and are not saved to PostgreSQL.
       </StatusNotice>
 
       {/* 1. Header */}

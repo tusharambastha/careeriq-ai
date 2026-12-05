@@ -40,8 +40,8 @@ export const AdminDashboard = () => {
 
   return (
     <div className="space-y-7">
-      <StatusNotice tone="info" title="Sample Admin Operations Module">
-        Metrics, daily chart telemetry, feature flags, and system audit rows on this page use sample mock datasets and local React toggles.
+      <StatusNotice tone="warning" title="Sample Admin Operations Module (No Database Persistence)">
+        Metrics, daily chart telemetry, feature flag switches, and audit log rows on this screen use frontend mock datasets and local browser state only — toggles are not saved to PostgreSQL.
       </StatusNotice>
 
       {/* 1. Header */}

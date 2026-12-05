@@ -32,7 +32,18 @@ import {
 } from 'lucide-react';
 
 export const Navbar = () => {
-  const { currentRole, switchRole, user, jobs, addToast, isAuthenticated, logout } = useApp();
+  const {
+    currentRole,
+    switchRole,
+    user,
+    jobs,
+    isLoadingJobs,
+    jobsError,
+    refreshJobs,
+    addToast,
+    isAuthenticated,
+    logout,
+  } = useApp();
   const { themeMode, setThemeMode } = useTheme();
   const location = useLocation();
   const navigate = useNavigate();
@@ -142,13 +153,16 @@ export const Navbar = () => {
     link.name.toLowerCase().includes(normalizedQuery)
   );
   const matchingJobs = (jobs || [])
-    .filter(
-      (job) =>
-        !normalizedQuery ||
-        job.title.toLowerCase().includes(normalizedQuery) ||
-        job.company.toLowerCase().includes(normalizedQuery) ||
-        (job.tags || []).some((t) => t.toLowerCase().includes(normalizedQuery))
-    )
+    .filter((job) => {
+      if (!normalizedQuery) return true;
+      const skills = [...(job.requiredSkills || []), ...(job.tags || [])];
+      return (
+        String(job.title || '').toLowerCase().includes(normalizedQuery) ||
+        String(job.company || '').toLowerCase().includes(normalizedQuery) ||
+        String(job.location || '').toLowerCase().includes(normalizedQuery) ||
+        skills.some((t) => String(t).toLowerCase().includes(normalizedQuery))
+      );
+    })
     .slice(0, 4);
 
   const handleSignOut = () => {
@@ -319,10 +333,29 @@ export const Navbar = () => {
                         </div>
                       )}
 
+                      {isAuthenticated && isLoadingJobs && (
+                        <p className="text-xs text-slate-500 dark:text-slate-400 px-2 py-2">
+                          Loading live jobs from PostgreSQL...
+                        </p>
+                      )}
+
+                      {isAuthenticated && !isLoadingJobs && jobsError && (
+                        <div className="px-2.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 text-[11px] text-rose-700 dark:text-rose-300 flex items-center justify-between gap-2">
+                          <span className="truncate">{jobsError}</span>
+                          <button
+                            type="button"
+                            onClick={() => refreshJobs()}
+                            className="font-semibold underline shrink-0"
+                          >
+                            Retry
+                          </button>
+                        </div>
+                      )}
+
                       {matchingJobs.length > 0 && (
                         <div>
                           <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-2 mb-1">
-                            Featured Roles
+                            {isAuthenticated ? 'Live Roles (PostgreSQL)' : 'Sample Roles (Preview)'}
                           </p>
                           <div className="space-y-0.5">
                             {matchingJobs.map((job) => (
@@ -345,7 +378,9 @@ export const Navbar = () => {
                                   </p>
                                 </div>
                                 <span className="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-500/15 px-2 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-500/30 shrink-0">
-                                  {job.matchScore}%
+                                  {job.matchScore != null
+                                    ? `${job.matchScore}%`
+                                    : job.experienceLevel || 'Open'}
                                 </span>
                               </button>
                             ))}
@@ -353,11 +388,13 @@ export const Navbar = () => {
                         </div>
                       )}
 
-                      {matchingPages.length === 0 && matchingJobs.length === 0 && (
-                        <p className="text-xs text-slate-500 text-center py-4">
-                          No matching pages or jobs found for &ldquo;{searchQuery}&rdquo;.
-                        </p>
-                      )}
+                      {matchingPages.length === 0 &&
+                        matchingJobs.length === 0 &&
+                        !isLoadingJobs && (
+                          <p className="text-xs text-slate-500 text-center py-4">
+                            No matching pages or jobs found for &ldquo;{searchQuery}&rdquo;.
+                          </p>
+                        )}
                     </div>
                   </div>
                 )}
@@ -466,12 +503,25 @@ export const Navbar = () => {
                 <select
                   id="navbar-role-select"
                   value={currentRole}
+                  disabled={isAuthenticated}
                   onChange={(e) => switchRole(e.target.value)}
-                  className="text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-[#0F1629] border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 py-1.5 hover:border-slate-300 dark:hover:border-slate-700 focus:border-indigo-500 cursor-pointer"
-                  title="Switch active role view"
+                  className={`text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-[#0F1629] border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 py-1.5 ${
+                    isAuthenticated
+                      ? 'opacity-75 cursor-not-allowed'
+                      : 'hover:border-slate-300 dark:hover:border-slate-700 focus:border-indigo-500 cursor-pointer'
+                  }`}
+                  title={
+                    isAuthenticated
+                      ? 'Role locked to your signed-in account. Sign out to preview other personas.'
+                      : 'Switch active demo persona'
+                  }
                 >
-                  <option value="candidate">Candidate View</option>
-                  <option value="recruiter">Recruiter View</option>
+                  <option value="candidate">
+                    {isAuthenticated ? 'Candidate (Verified)' : 'Candidate View'}
+                  </option>
+                  <option value="recruiter">
+                    {isAuthenticated ? 'Recruiter (Verified)' : 'Recruiter View'}
+                  </option>
                   <option value="admin">Admin View</option>
                 </select>
               </div>
@@ -777,24 +827,32 @@ export const Navbar = () => {
           <div className="flex-1 overflow-y-auto px-4 py-5 space-y-6">
             <div>
               <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider px-2 block mb-2">
-                View Mode
+                {isAuthenticated ? 'Account Role (Locked)' : 'View Mode'}
               </span>
               <div className="grid grid-cols-3 gap-1.5">
                 {['candidate', 'recruiter', 'admin'].map((role) => (
                   <button
                     key={role}
                     type="button"
+                    disabled={isAuthenticated && currentRole !== role}
                     onClick={() => switchRole(role)}
                     className={`py-1.5 text-xs rounded-xl font-semibold capitalize text-center border transition-colors ${
                       currentRole === role
                         ? 'bg-indigo-600 text-white border-indigo-500'
-                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 dark:bg-[#0F1629] dark:text-slate-300 dark:border-slate-800 dark:hover:bg-slate-800'
+                        : isAuthenticated
+                          ? 'bg-slate-50/50 text-slate-400 border-slate-200/70 dark:bg-[#0F1629]/50 dark:text-slate-600 dark:border-slate-800/70 cursor-not-allowed'
+                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 dark:bg-[#0F1629] dark:text-slate-300 dark:border-slate-800 dark:hover:bg-slate-800'
                     }`}
                   >
                     {role}
                   </button>
                 ))}
               </div>
+              {isAuthenticated && (
+                <p className="text-[10px] text-slate-500 dark:text-slate-400 px-2 mt-1.5">
+                  Signed-in role is verified by JWT. Sign out to preview other personas.
+                </p>
+              )}
             </div>
 
             <div>

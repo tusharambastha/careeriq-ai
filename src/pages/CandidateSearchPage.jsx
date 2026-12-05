@@ -89,8 +89,8 @@ export const CandidateSearchPage = () => {
 
   return (
     <div className="space-y-7">
-      <StatusNotice tone="info" title="Sample Candidate Directory">
-        Candidate profiles, rubric dimensions, and compensation targets shown below come from frontend mock data for recruiter evaluation preview.
+      <StatusNotice tone="warning" title="Sample Candidate Directory (No Database Persistence)">
+        Candidate profiles, rubric dimensions, and side-by-side comparison selections shown below come from frontend mock data for demonstration preview only and are not persisted to PostgreSQL.
       </StatusNotice>
 
       {/* 1. Header */}

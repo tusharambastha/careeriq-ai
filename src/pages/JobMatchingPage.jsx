@@ -31,7 +31,8 @@ import { EmptyState } from '../components/EmptyState';
 
 export const JobMatchingPage = () => {
   const {
-    jobs: demoJobs,
+    demoJobs,
+    syncLiveJobs,
     savedJobIds,
     toggleSaveJob,
     applyForJob,
@@ -85,7 +86,9 @@ export const JobMatchingPage = () => {
         ]);
         if (cancelled) return;
 
-        setLiveJobs(Array.isArray(jobsResp) ? jobsResp : []);
+        const jobList = Array.isArray(jobsResp) ? jobsResp : [];
+        setLiveJobs(jobList);
+        syncLiveJobs(jobList);
 
         if (Array.isArray(historyResp) && historyResp.length > 0) {
           const latest = historyResp[0];
@@ -247,7 +250,9 @@ export const JobMatchingPage = () => {
         skills: parsedSkills,
         useAi: true,
       });
-      setLiveJobs(summary.jobs || []);
+      const updatedJobs = summary.jobs || [];
+      setLiveJobs(updatedJobs);
+      syncLiveJobs(updatedJobs);
       setMatchSummary(summary);
       if (summary.jobs && summary.jobs.length > 0) {
         setSearchParams({ selected: summary.jobs[0].id });
@@ -275,7 +280,9 @@ export const JobMatchingPage = () => {
 
     try {
       const updated = await toggleSaveJobApi(authToken, job.id);
-      setLiveJobs((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+      const nextList = liveJobs.map((item) => (item.id === updated.id ? updated : item));
+      setLiveJobs(nextList);
+      syncLiveJobs(nextList);
       addToast(updated.saved ? 'Job saved to your account.' : 'Removed from saved jobs.', 'info');
     } catch (err) {
       addToast(err.message || 'Could not update saved status.', 'error');
@@ -296,7 +303,9 @@ export const JobMatchingPage = () => {
     setIsApplying(true);
     try {
       const updated = await applyToJobApi(authToken, applyModalJob.id, coverNote);
-      setLiveJobs((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+      const nextList = liveJobs.map((item) => (item.id === updated.id ? updated : item));
+      setLiveJobs(nextList);
+      syncLiveJobs(nextList);
       addToast(`Application submitted for ${updated.title} at ${updated.company}.`, 'success');
       setApplyModalJob(null);
       setCoverNote('');

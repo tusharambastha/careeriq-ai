@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { fetchResumeHistory, analyzeResumePdf } from '../services/resumeApi';
-import { fetchJobs, toggleSaveJobApi, applyToJobApi } from '../services/jobApi';
+import { toggleSaveJobApi, applyToJobApi } from '../services/jobApi';
 import { fetchRoadmap } from '../services/roadmapApi';
 import { ScoreRing, ProgressBar, SectionHeading } from '../components/ui/DesignSystem';
 import {
@@ -19,7 +19,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 
-const ALLOWED_EXTENSIONS = ['.pdf', '.docx'];
+const ALLOWED_EXTENSIONS = ['.pdf'];
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 
 export const CandidateDashboard = () => {
@@ -28,6 +28,8 @@ export const CandidateDashboard = () => {
     authToken,
     isAuthenticated,
     jobs,
+    liveJobs,
+    syncLiveJobs,
     applications,
     savedJobIds,
     toggleSaveJob,
@@ -45,7 +47,6 @@ export const CandidateDashboard = () => {
   const fileInputRef = useRef(null);
 
   const [liveResumes, setLiveResumes] = useState([]);
-  const [liveJobs, setLiveJobs] = useState([]);
   const [liveRoadmap, setLiveRoadmap] = useState(null);
   const [isQuickUploading, setIsQuickUploading] = useState(false);
 
@@ -53,23 +54,18 @@ export const CandidateDashboard = () => {
     let cancelled = false;
     if (!isAuthenticated || !authToken) {
       setLiveResumes([]);
-      setLiveJobs([]);
       setLiveRoadmap(null);
       return undefined;
     }
 
     const loadDashboardData = async () => {
-      const [resResult, jobResult, rmResult] = await Promise.allSettled([
+      const [resResult, rmResult] = await Promise.allSettled([
         fetchResumeHistory(authToken),
-        fetchJobs(authToken),
         fetchRoadmap(authToken),
       ]);
       if (cancelled) return;
       if (resResult.status === 'fulfilled' && Array.isArray(resResult.value)) {
         setLiveResumes(resResult.value);
-      }
-      if (jobResult.status === 'fulfilled' && Array.isArray(jobResult.value)) {
-        setLiveJobs(jobResult.value);
       }
       if (rmResult.status === 'fulfilled' && rmResult.value) {
         setLiveRoadmap(rmResult.value);
@@ -146,7 +142,7 @@ export const CandidateDashboard = () => {
     }
     try {
       const updated = await toggleSaveJobApi(authToken, jobId);
-      setLiveJobs((prev) => prev.map((j) => (j.id === jobId ? updated : j)));
+      syncLiveJobs((prev) => prev.map((j) => (j.id === jobId ? updated : j)));
       addToast(updated.saved ? 'Job saved to your account' : 'Job removed from saved list', 'success');
     } catch (err) {
       addToast(err.message || 'Unable to update saved job.', 'error');
@@ -160,7 +156,7 @@ export const CandidateDashboard = () => {
     }
     try {
       const updated = await applyToJobApi(authToken, jobId, 'Applied via Candidate Dashboard');
-      setLiveJobs((prev) => prev.map((j) => (j.id === jobId ? updated : j)));
+      syncLiveJobs((prev) => prev.map((j) => (j.id === jobId ? updated : j)));
       addToast(`Application recorded for ${updated.company}!`, 'success');
     } catch (err) {
       addToast(err.message || 'Unable to submit application.', 'error');
@@ -209,12 +205,12 @@ export const CandidateDashboard = () => {
     const validExt = ALLOWED_EXTENSIONS.some((ext) => lowerName.endsWith(ext));
 
     if (!validExt) {
-      addToast('Please select a PDF or DOCX resume file.', 'error');
+      addToast('Only PDF (.pdf) resume files are supported.', 'error');
       return;
     }
 
-    if (file.size > MAX_FILE_SIZE_BYTES) {
-      addToast('File exceeds the 5 MB size limit.', 'error');
+    if (file.size === 0 || file.size > MAX_FILE_SIZE_BYTES) {
+      addToast('PDF file must be non-empty and under 5 MB.', 'error');
       return;
     }
 
@@ -353,13 +349,13 @@ export const CandidateDashboard = () => {
                   <div className="flex flex-col items-center space-y-2">
                     <UploadCloud className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
                     <p className="text-xs text-slate-600 dark:text-slate-400">
-                      Drop your {isAuthenticated ? 'PDF' : 'PDF/DOCX'} here or{' '}
+                      Drop your PDF here or{' '}
                       <label className="font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 cursor-pointer underline underline-offset-2">
                         browse file
                         <input
                           ref={fileInputRef}
                           type="file"
-                          accept={isAuthenticated ? '.pdf' : '.pdf,.docx'}
+                          accept=".pdf,application/pdf"
                           className="hidden"
                           onChange={handleFileInput}
                         />
@@ -368,7 +364,8 @@ export const CandidateDashboard = () => {
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 inline-flex items-center gap-1">
                       <ShieldCheck className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                       <span>
-                        Max 5 MB &middot; {isAuthenticated ? 'Saves to PostgreSQL' : 'Preview check'}
+                        PDF only (.pdf) &middot; Max 5 MB &middot;{' '}
+                        {isAuthenticated ? 'Saves to PostgreSQL' : 'Preview check'}
                       </span>
                     </p>
                   </div>
