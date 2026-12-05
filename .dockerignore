@@ -1,0 +1,16 @@
+.git
+.gitignore
+.vscode
+.idea
+node_modules
+dist
+dist-ssr
+backend/target
+backend/src/main/resources/static
+.env
+.env.*
+backend/.env
+backend/.env.*
+*.pptx
+*.docx
+*.log

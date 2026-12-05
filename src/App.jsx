@@ -1,5 +1,5 @@
 import React from 'react';
-import { HashRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AppProvider } from './context/AppContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { SampleDataBanner } from './components/SampleDataBanner';
@@ -77,11 +77,11 @@ const AppLayout = () => {
 export default function App() {
   return (
     <ThemeProvider>
-      <HashRouter>
+      <BrowserRouter basename={import.meta.env.BASE_URL}>
         <AppProvider>
           <AppLayout />
         </AppProvider>
-      </HashRouter>
+      </BrowserRouter>
     </ThemeProvider>
   );
 }

@@ -27,3 +27,6 @@ dist-ssr
 .env
 .env.*
 !.env.example
+
+# Embedded frontend static bundle built for Spring Boot
+backend/src/main/resources/static/

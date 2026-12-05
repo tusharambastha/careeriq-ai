@@ -1,11 +1,19 @@
-const DEFAULT_API_BASE_URL =
-  typeof window !== 'undefined' &&
-  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-    ? 'http://localhost:8080'
-    : 'https://careeriq-backend-production.up.railway.app';
+function resolveDefaultApiBaseUrl() {
+  if (typeof window === 'undefined') {
+    return 'http://localhost:8080';
+  }
+  const { hostname, origin } = window.location;
+  if (hostname === 'localhost' || hostname === '127.0.0.1') {
+    return 'http://localhost:8080';
+  }
+  if (hostname.endsWith('github.io')) {
+    return 'https://careeriq-backend-production.up.railway.app';
+  }
+  return origin;
+}
 
 export const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL
+  import.meta.env.VITE_API_BASE_URL || resolveDefaultApiBaseUrl()
 ).replace(/\/+$/, '');
 
 export class ApiError extends Error {
