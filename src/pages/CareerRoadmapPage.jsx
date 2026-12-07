@@ -834,7 +834,7 @@ export const CareerRoadmapPage = () => {
             <p className="text-sm text-slate-600 dark:text-slate-400">
               Your roadmap has no milestones yet. Add your first skill milestone to start tracking tasks and progress.
             </p>
-            {isAuthenticated && (
+            {usingBackendRoadmap && (
               <button
                 type="button"
                 onClick={() => {
@@ -946,7 +946,7 @@ export const CareerRoadmapPage = () => {
                         </div>
                       )}
 
-                      {isAuthenticated && (
+                      {usingBackendRoadmap && (
                         <div className="space-y-2.5">
                           <div className="flex items-center justify-between">
                             <span className="font-bold text-slate-800 dark:text-slate-200">
@@ -1067,7 +1067,7 @@ export const CareerRoadmapPage = () => {
                       )}
 
                       <div className="pt-2 flex items-center justify-between gap-3">
-                        {isAuthenticated ? (
+                        {usingBackendRoadmap ? (
                           <button
                             type="button"
                             disabled={isSaving}
@@ -1115,7 +1115,7 @@ export const CareerRoadmapPage = () => {
                 Current proficiency compared with target expectations for {displayRoadmap?.targetRole}.
               </p>
             </div>
-            {isAuthenticated && liveRoadmap?.basedOnResumeFileName && (
+            {usingBackendRoadmap && liveRoadmap?.basedOnResumeFileName && (
               <span className="text-[11px] font-semibold bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-200 dark:border-indigo-500/30 text-indigo-600 dark:text-indigo-400 px-3 py-1 rounded-full self-start sm:self-auto">
                 Informed by {liveRoadmap.basedOnResumeFileName}
               </span>

@@ -57,7 +57,7 @@ const formatDateTime = (iso) => {
 };
 
 export const InterviewPrepPage = () => {
-  const { interviewQuestions: demoQuestions, authToken, isAuthenticated, addToast } = useApp();
+  const { interviewQuestions: demoQuestions, authToken, canUseLiveApi, addToast } = useApp();
 
   const [liveOverview, setLiveOverview] = useState(null);
   const [answerHistory, setAnswerHistory] = useState([]);
@@ -229,7 +229,7 @@ export const InterviewPrepPage = () => {
   };
 
   const handleAutofillSampleAnswer = () => {
-    if (!activeQuestion || isAuthenticated) return;
+    if (!activeQuestion || usingBackendInterview) return;
     setCandidateResponse(activeQuestion.sampleAnswerPoints.join(' '));
     addToast('Loaded demo sample key points.', 'info');
   };

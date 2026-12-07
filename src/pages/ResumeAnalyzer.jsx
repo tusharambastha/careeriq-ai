@@ -6,6 +6,7 @@ import { buildPortalLinksForResume } from '../utils/jobPortalLinks';
 import {
   ScoreRing,
   ProgressBar,
+  StatusNotice,
   SectionHeading,
 } from '../components/ui/DesignSystem';
 import {
@@ -25,6 +26,7 @@ import {
   Search,
   History,
   ChevronRight,
+  Lock,
 } from 'lucide-react';
 
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -393,7 +395,7 @@ export const ResumeAnalyzer = () => {
                     <div className="pt-1 flex items-center justify-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
                       <Lock className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                       <span>
-                        Privacy first &middot; Processed securely via JWT &amp; stored only in your account
+                        Privacy first &middot; Parsed via Apache PDFBox &amp; evaluated with Gemini AI (no login required)
                       </span>
                     </div>
                   </div>
