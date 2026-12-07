@@ -34,7 +34,7 @@ export const DemoPortalPage = () => {
           path: '/dashboard',
           icon: LayoutDashboard,
           status: 'Live Workspace',
-          desc: 'Personal overview loading live resume, job match, and roadmap data when signed in, with demo fallback when signed out.',
+          desc: 'Personal overview loading live resume, job match, and roadmap data with zero candidate login required.',
           roleToActivate: 'candidate',
         },
         {

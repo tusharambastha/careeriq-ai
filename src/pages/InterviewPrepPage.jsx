@@ -80,7 +80,7 @@ export const InterviewPrepPage = () => {
   const [showSampleTips, setShowSampleTips] = useState(false);
 
   const loadAuthenticatedData = useCallback(async () => {
-    if (!isAuthenticated || !authToken) return;
+    if (!canUseLiveApi) return;
     setIsLoading(true);
     setLoadError('');
     try {
@@ -102,10 +102,10 @@ export const InterviewPrepPage = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [isAuthenticated, authToken]);
+  }, [canUseLiveApi, authToken]);
 
   useEffect(() => {
-    if (!isAuthenticated || !authToken) {
+    if (!canUseLiveApi) {
       setLiveOverview(null);
       setAnswerHistory([]);
       setLoadError('');
@@ -115,10 +115,12 @@ export const InterviewPrepPage = () => {
       return;
     }
     loadAuthenticatedData();
-  }, [isAuthenticated, authToken, demoQuestions, loadAuthenticatedData]);
+  }, [canUseLiveApi, authToken, demoQuestions, loadAuthenticatedData]);
+
+  const usingBackendInterview = canUseLiveApi && Boolean(liveOverview);
 
   const activeQuestions = useMemo(() => {
-    if (isAuthenticated && liveOverview?.questions) {
+    if (usingBackendInterview && liveOverview?.questions) {
       return liveOverview.questions.map((q) => ({
         ...q,
         categoryDisplay: q.categoryLabel || q.category,
@@ -130,7 +132,7 @@ export const InterviewPrepPage = () => {
       practiced: demoPracticedIds.includes(q.id),
       attemptCount: demoPracticedIds.includes(q.id) ? 1 : 0,
     }));
-  }, [isAuthenticated, liveOverview, demoQuestions, demoPracticedIds]);
+  }, [usingBackendInterview, liveOverview, demoQuestions, demoPracticedIds]);
 
   const uniqueRoles = useMemo(
     () => Array.from(new Set(activeQuestions.map((q) => q.role).filter(Boolean))),
@@ -306,7 +308,7 @@ export const InterviewPrepPage = () => {
       return;
     }
 
-    if (!isAuthenticated) {
+    if (!canUseLiveApi) {
       handleDemoEvaluate(trimmed);
       return;
     }
@@ -344,7 +346,7 @@ export const InterviewPrepPage = () => {
   };
 
   const handleDeleteSubmission = async (submissionId) => {
-    if (!isAuthenticated) return;
+    if (!canUseLiveApi) return;
     try {
       await deleteInterviewSubmission(authToken, submissionId);
       setAnswerHistory((prev) => prev.filter((item) => item.id !== submissionId));
@@ -367,15 +369,15 @@ export const InterviewPrepPage = () => {
   };
 
   const practicedCount =
-    isAuthenticated && liveOverview
+    usingBackendInterview && liveOverview
       ? liveOverview.practicedQuestionCount ?? 0
       : demoPracticedIds.length;
   const totalQuestionCount =
-    isAuthenticated && liveOverview
+    usingBackendInterview && liveOverview
       ? liveOverview.totalQuestions ?? activeQuestions.length
       : activeQuestions.length;
   const sessionProgressPct =
-    isAuthenticated && liveOverview
+    usingBackendInterview && liveOverview
       ? liveOverview.progressPercentage ?? 0
       : activeQuestions.length > 0
         ? Math.round((demoPracticedIds.length / activeQuestions.length) * 100)
@@ -386,7 +388,7 @@ export const InterviewPrepPage = () => {
     return answerHistory.filter((item) => item.questionId === activeQuestion.id);
   }, [answerHistory, historyFilterCurrentOnly, activeQuestion]);
 
-  if (isAuthenticated && loadError && !liveOverview) {
+  if (canUseLiveApi && loadError && !liveOverview) {
     return (
       <div className="ciq-card border-rose-200 dark:border-rose-500/30 p-6 space-y-4">
         <div className="flex items-start gap-3">
@@ -407,18 +409,12 @@ export const InterviewPrepPage = () => {
             <RefreshCw className="w-3.5 h-3.5" />
             Retry
           </button>
-          <Link
-            to="/login"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold transition-colors"
-          >
-            Sign In Again
-          </Link>
         </div>
       </div>
     );
   }
 
-  if (isAuthenticated && (!liveOverview || isLoading)) {
+  if (canUseLiveApi && (!liveOverview || isLoading)) {
     return <PageSkeleton cards={3} />;
   }
 
@@ -426,23 +422,6 @@ export const InterviewPrepPage = () => {
 
   return (
     <div className="space-y-7">
-      {!isAuthenticated && (
-        <StatusNotice
-          tone="warning"
-          title="Demo Preview Mode"
-          action={
-            <Link
-              to="/login"
-              className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold inline-block"
-            >
-              Sign In
-            </Link>
-          }
-        >
-          Practice answers here are temporary. Sign in to access all 6 categories (Java, Spring Boot, SQL, DSA, HR, Behavioral) and save progress to PostgreSQL.
-        </StatusNotice>
-      )}
-
       {/* 1. Header */}
       <PageHeader
         tinted
@@ -454,7 +433,7 @@ export const InterviewPrepPage = () => {
           <>
             <MessageSquare className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
             <span>
-              {isAuthenticated
+              {usingBackendInterview
                 ? aiAvailable
                   ? 'Gemini AI Assisted'
                   : 'Static Question Practice Mode'
@@ -462,18 +441,18 @@ export const InterviewPrepPage = () => {
             </span>
           </>
         }
-        badgeTone={isAuthenticated && aiAvailable ? 'emerald' : 'violet'}
+        badgeTone={usingBackendInterview && aiAvailable ? 'emerald' : 'violet'}
         title="Interview Preparation"
         subtitle="Practice Java, Spring Boot, SQL, DSA, HR, and Behavioral (STAR) interview questions with persistent progress tracking."
         meta={
           <p className="text-xs text-slate-600 dark:text-slate-400 mt-2 flex items-center gap-1.5">
             <Info className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
             <span>
-              {!isAuthenticated
-                ? 'Audio timing and answer evaluation are simulated locally in this preview.'
+              {!usingBackendInterview
+                ? 'Audio timing and answer evaluation run locally in this preview.'
                 : aiAvailable
-                  ? 'Answers are persisted in PostgreSQL and evaluated via Gemini AI.'
-                  : 'Static Question Practice Mode: Gemini AI is currently unavailable; answers and progress persist in PostgreSQL.'}
+                  ? 'Answers and progress are evaluated via Gemini AI — no login required.'
+                  : 'Static Question Practice Mode: Gemini AI is currently unavailable; answers and progress persist automatically.'}
             </span>
           </p>
         }
@@ -492,7 +471,7 @@ export const InterviewPrepPage = () => {
           <div>
             <span className="text-xs font-medium text-slate-600 dark:text-slate-400 block">Available Categories</span>
             <span className="text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5 block">
-              {isAuthenticated && liveOverview?.categoryProgress
+              {usingBackendInterview && liveOverview?.categoryProgress
                 ? liveOverview.categoryProgress.length
                 : uniqueCategories.length}
             </span>
@@ -516,7 +495,7 @@ export const InterviewPrepPage = () => {
           </div>
         </div>
 
-        {isAuthenticated && liveOverview?.categoryProgress && (
+        {usingBackendInterview && liveOverview?.categoryProgress && (
           <div className="pt-4 border-t border-slate-200/80 dark:border-slate-800/80 flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -743,7 +722,7 @@ export const InterviewPrepPage = () => {
                   <BookOpen className="w-3.5 h-3.5" />
                   <span>{showSampleTips ? 'Hide Key Points' : 'Show Key Points'}</span>
                 </button>
-                {!isAuthenticated && (
+                {!usingBackendInterview && (
                   <button
                     type="button"
                     onClick={handleAutofillSampleAnswer}
@@ -800,7 +779,7 @@ export const InterviewPrepPage = () => {
                     <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                     <span>Evaluating Response...</span>
                   </>
-                ) : !isAuthenticated ? (
+                ) : !usingBackendInterview ? (
                   <span>Submit for Simulated Evaluation</span>
                 ) : aiAvailable ? (
                   <span>Submit for Gemini AI Feedback</span>
@@ -920,7 +899,7 @@ export const InterviewPrepPage = () => {
       )}
 
       {/* 6. Persisted Answer History */}
-      {isAuthenticated && (
+      {usingBackendInterview && (
         <section aria-label="Answer History" className="ciq-card p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="flex items-center gap-2">

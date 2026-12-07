@@ -42,6 +42,7 @@ export const Navbar = () => {
     refreshJobs,
     addToast,
     isAuthenticated,
+    canUseLiveApi,
     logout,
   } = useApp();
   const { themeMode, setThemeMode } = useTheme();
@@ -333,13 +334,13 @@ export const Navbar = () => {
                         </div>
                       )}
 
-                      {isAuthenticated && isLoadingJobs && (
+                      {canUseLiveApi && isLoadingJobs && (
                         <p className="text-xs text-slate-500 dark:text-slate-400 px-2 py-2">
-                          Loading live jobs from PostgreSQL...
+                          Loading roles...
                         </p>
                       )}
 
-                      {isAuthenticated && !isLoadingJobs && jobsError && (
+                      {canUseLiveApi && !isLoadingJobs && jobsError && (
                         <div className="px-2.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 text-[11px] text-rose-700 dark:text-rose-300 flex items-center justify-between gap-2">
                           <span className="truncate">{jobsError}</span>
                           <button
@@ -355,7 +356,7 @@ export const Navbar = () => {
                       {matchingJobs.length > 0 && (
                         <div>
                           <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-2 mb-1">
-                            {isAuthenticated ? 'Live Roles (PostgreSQL)' : 'Sample Roles (Preview)'}
+                            {canUseLiveApi ? 'Curated Roles' : 'Sample Roles (Preview)'}
                           </p>
                           <div className="space-y-0.5">
                             {matchingJobs.map((job) => (
@@ -721,10 +722,10 @@ export const Navbar = () => {
                           className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
                             isAuthenticated
                               ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30'
-                              : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
+                              : 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30'
                           }`}
                         >
-                          {isAuthenticated ? 'Signed In' : 'Preview'}
+                          {isAuthenticated ? 'Signed In' : 'No-Login Mode'}
                         </span>
                       </div>
                     </div>

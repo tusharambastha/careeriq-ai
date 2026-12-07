@@ -8,6 +8,7 @@ import com.careeriq.entity.User;
 import com.careeriq.exception.AiConfigurationException;
 import com.careeriq.exception.GlobalExceptionHandler;
 import com.careeriq.security.JwtAuthenticationFilter;
+import com.careeriq.service.GuestUserService;
 import com.careeriq.service.JwtService;
 import com.careeriq.service.ResumeAnalysisService;
 import org.junit.jupiter.api.Test;
@@ -48,6 +49,19 @@ class ResumeControllerTest {
     @MockitoBean
     private ResumeAnalysisService resumeAnalysisService;
 
+    @MockitoBean
+    private GuestUserService guestUserService;
+
+    private void stubUserIdResolution(UUID defaultGuestId) {
+        when(guestUserService.resolveUserId(any())).thenAnswer(invocation -> {
+            org.springframework.security.core.Authentication auth = invocation.getArgument(0);
+            if (auth != null && auth.getName() != null && !"anonymousUser".equalsIgnoreCase(auth.getName())) {
+                return UUID.fromString(auth.getName());
+            }
+            return defaultGuestId;
+        });
+    }
+
     private String generateTokenFor(UUID userId) {
         User user = User.builder()
                 .id(userId)
@@ -60,7 +74,10 @@ class ResumeControllerTest {
     }
 
     @Test
-    void analyzeRequiresAuthentication() throws Exception {
+    void analyzeWorksWithoutAuthenticationUsingGuestWorkspace() throws Exception {
+        UUID guestId = UUID.randomUUID();
+        stubUserIdResolution(guestId);
+
         MockMultipartFile file = new MockMultipartFile(
                 "file",
                 "resume.pdf",
@@ -68,22 +85,47 @@ class ResumeControllerTest {
                 "%PDF-1.4 test".getBytes()
         );
 
+        ResumeAnalysisResponse stubResponse = ResumeAnalysisResponse.builder()
+                .id(UUID.randomUUID())
+                .fileName("resume.pdf")
+                .fileSizeBytes(13L)
+                .wordCount(380)
+                .score(82)
+                .scoreExplanation("Strong Java and Spring Boot alignment.")
+                .overallImpression("Solid engineering profile.")
+                .strengths(List.of("Backend APIs"))
+                .weaknesses(List.of("Add quantified outcomes"))
+                .concreteFixes(List.of("Fix 1", "Fix 2"))
+                .skillsDetected(List.of("Java", "Spring Boot", "React"))
+                .modelUsed("gemini-2.5-flash-lite")
+                .analyzedAt(Instant.now())
+                .build();
+
+        when(resumeAnalysisService.analyzeAndSave(eq(guestId), any(), any())).thenReturn(stubResponse);
+
         mockMvc.perform(multipart("/api/resumes/analyze").file(file))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.status").value(401));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fileName").value("resume.pdf"))
+                .andExpect(jsonPath("$.score").value(82))
+                .andExpect(jsonPath("$.skillsDetected[0]").value("Java"));
     }
 
     @Test
-    void historyRequiresAuthentication() throws Exception {
+    void historyWorksWithoutAuthenticationUsingGuestWorkspace() throws Exception {
+        UUID guestId = UUID.randomUUID();
+        stubUserIdResolution(guestId);
+        when(resumeAnalysisService.getHistory(guestId)).thenReturn(List.of());
+
         mockMvc.perform(get("/api/resumes/history"))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.status").value(401));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray());
     }
 
     @Test
     void authenticatedAnalyzeReturnsStructuredFeedback() throws Exception {
         UUID userId = UUID.randomUUID();
         String token = generateTokenFor(userId);
+        stubUserIdResolution(userId);
 
         MockMultipartFile file = new MockMultipartFile(
                 "file",
@@ -128,6 +170,7 @@ class ResumeControllerTest {
     void missingGeminiKeyReturnsServiceUnavailable() throws Exception {
         UUID userId = UUID.randomUUID();
         String token = generateTokenFor(userId);
+        stubUserIdResolution(userId);
 
         MockMultipartFile file = new MockMultipartFile(
                 "file",
@@ -151,6 +194,7 @@ class ResumeControllerTest {
     void scannedPdfErrorReturnsBadRequestWithOcrGuidance() throws Exception {
         UUID userId = UUID.randomUUID();
         String token = generateTokenFor(userId);
+        stubUserIdResolution(userId);
 
         MockMultipartFile file = new MockMultipartFile(
                 "file",

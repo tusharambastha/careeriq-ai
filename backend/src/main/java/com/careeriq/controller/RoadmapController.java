@@ -7,8 +7,8 @@ import com.careeriq.dto.RoadmapResponse;
 import com.careeriq.dto.UpdateMilestoneRequest;
 import com.careeriq.dto.UpdateRoadmapGoalsRequest;
 import com.careeriq.dto.UpdateRoadmapTaskRequest;
-import com.careeriq.exception.InvalidCredentialsException;
 import com.careeriq.service.CareerRoadmapService;
+import com.careeriq.service.GuestUserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -32,6 +32,7 @@ import java.util.UUID;
 public class RoadmapController {
 
     private final CareerRoadmapService careerRoadmapService;
+    private final GuestUserService guestUserService;
 
     @GetMapping
     public ResponseEntity<RoadmapResponse> getRoadmap(Authentication authentication) {
@@ -110,13 +111,6 @@ public class RoadmapController {
     }
 
     private UUID extractUserId(Authentication authentication) {
-        if (authentication == null || authentication.getName() == null) {
-            throw new InvalidCredentialsException("Authentication required.");
-        }
-        try {
-            return UUID.fromString(authentication.getName());
-        } catch (IllegalArgumentException ex) {
-            throw new InvalidCredentialsException("Invalid authentication principal.");
-        }
+        return guestUserService.resolveUserId(authentication);
     }
 }

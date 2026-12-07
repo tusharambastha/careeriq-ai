@@ -5,7 +5,7 @@ import com.careeriq.dto.CreateJobRequest;
 import com.careeriq.dto.JobListingResponse;
 import com.careeriq.dto.JobMatchRequest;
 import com.careeriq.dto.JobMatchSummaryResponse;
-import com.careeriq.exception.InvalidCredentialsException;
+import com.careeriq.service.GuestUserService;
 import com.careeriq.service.JobMatchingService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +28,7 @@ import java.util.UUID;
 public class JobController {
 
     private final JobMatchingService jobMatchingService;
+    private final GuestUserService guestUserService;
 
     @GetMapping
     public ResponseEntity<List<JobListingResponse>> listJobs(Authentication authentication) {
@@ -69,13 +70,6 @@ public class JobController {
     }
 
     private UUID extractUserId(Authentication authentication) {
-        if (authentication == null || authentication.getName() == null) {
-            throw new InvalidCredentialsException("Authentication required.");
-        }
-        try {
-            return UUID.fromString(authentication.getName());
-        } catch (IllegalArgumentException ex) {
-            throw new InvalidCredentialsException("Invalid authentication principal.");
-        }
+        return guestUserService.resolveUserId(authentication);
     }
 }

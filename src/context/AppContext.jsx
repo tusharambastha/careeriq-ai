@@ -109,17 +109,14 @@ export const AppProvider = ({ children }) => {
   // Demo banner dismissed
   const [showDemoBanner, setShowDemoBanner] = useState(true);
 
+  const isAuthenticated = Boolean(authToken && authUser);
+  const canUseLiveApi = isAuthenticated || currentRole === 'candidate';
+
   const loadLiveJobs = useCallback(async (tokenOverride = authToken) => {
-    if (!tokenOverride) {
-      setLiveJobs([]);
-      setJobsError('');
-      setIsLoadingJobs(false);
-      return [];
-    }
     setIsLoadingJobs(true);
     setJobsError('');
     try {
-      const data = await fetchJobs(tokenOverride);
+      const data = await fetchJobs(tokenOverride || null);
       const list = Array.isArray(data) ? data : [];
       setLiveJobs(list);
       return list;
@@ -136,14 +133,14 @@ export const AppProvider = ({ children }) => {
   }, []);
 
   useEffect(() => {
-    if (authToken && authUser) {
+    if (canUseLiveApi) {
       loadLiveJobs(authToken);
     } else {
       setLiveJobs([]);
       setJobsError('');
       setIsLoadingJobs(false);
     }
-  }, [authToken, authUser, loadLiveJobs]);
+  }, [canUseLiveApi, authToken, loadLiveJobs]);
 
   // Sync user profile when role or authUser changes (never overwrite authenticated user with demo user)
   useEffect(() => {
@@ -333,8 +330,6 @@ export const AppProvider = ({ children }) => {
     addToast(`Switched active view persona to: ${newRole.toUpperCase()}`, 'info');
   };
 
-  const isAuthenticated = Boolean(authToken && authUser);
-
   return (
     <AppContext.Provider
       value={{
@@ -344,10 +339,11 @@ export const AppProvider = ({ children }) => {
         authToken,
         authUser,
         isAuthenticated,
+        canUseLiveApi,
         registerAccount,
         loginAccount,
         logout,
-        jobs: isAuthenticated ? liveJobs : jobs,
+        jobs: canUseLiveApi && liveJobs.length > 0 ? liveJobs : jobs,
         demoJobs: jobs,
         liveJobs,
         isLoadingJobs,

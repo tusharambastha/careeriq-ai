@@ -22,6 +22,8 @@ public class JobListingResponse {
     private String remoteType;
     private String salaryRange;
     private String experienceLevel;
+    private String employmentType;
+    private String postedDate;
     private String description;
     private List<String> requiredSkills;
     private List<String> responsibilities;

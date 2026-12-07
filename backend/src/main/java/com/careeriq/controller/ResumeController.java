@@ -1,7 +1,7 @@
 package com.careeriq.controller;
 
 import com.careeriq.dto.ResumeAnalysisResponse;
-import com.careeriq.exception.InvalidCredentialsException;
+import com.careeriq.service.GuestUserService;
 import com.careeriq.service.ResumeAnalysisService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
@@ -24,6 +24,7 @@ import java.util.UUID;
 public class ResumeController {
 
     private final ResumeAnalysisService resumeAnalysisService;
+    private final GuestUserService guestUserService;
 
     @PostMapping(value = "/analyze", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ResumeAnalysisResponse> analyzeResume(
@@ -42,13 +43,6 @@ public class ResumeController {
     }
 
     private UUID extractUserId(Authentication authentication) {
-        if (authentication == null || authentication.getName() == null) {
-            throw new InvalidCredentialsException("Authentication required.");
-        }
-        try {
-            return UUID.fromString(authentication.getName());
-        } catch (IllegalArgumentException ex) {
-            throw new InvalidCredentialsException("Invalid authentication principal.");
-        }
+        return guestUserService.resolveUserId(authentication);
     }
 }

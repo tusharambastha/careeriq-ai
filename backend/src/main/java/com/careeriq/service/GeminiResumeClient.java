@@ -216,6 +216,18 @@ public class GeminiResumeClient {
                 response = executeGenerateContent(discovered, payload);
                 currentModel = discovered;
             }
+        } else if (response.statusCode() == 503) {
+            String initialError = extractSanitizedErrorMessage(response.body());
+            log.warn("Gemini API returned HTTP 503 for model {}{}; probing fallback model",
+                    currentModel,
+                    initialError.isEmpty() ? "" : ": " + initialError);
+
+            String discovered = discoverAccessibleModel(currentModel);
+            if (discovered != null && !discovered.equals(currentModel)) {
+                log.info("Retrying Gemini request using fallback model '{}'", discovered);
+                response = executeGenerateContent(discovered, payload);
+                currentModel = discovered;
+            }
         }
 
         if (response.statusCode() < 200 || response.statusCode() >= 300) {

@@ -182,8 +182,8 @@ export const LandingPage = () => {
                   <ShieldCheck className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                   Stateless HS256 JWT
                 </span>
-                <Link to="/login" className="text-indigo-700 dark:text-indigo-300 hover:text-indigo-800 dark:hover:text-indigo-200 hover:underline font-semibold">
-                  Sign In / Create Account &rarr;
+                <Link to="/resume-analyzer" className="text-indigo-700 dark:text-indigo-300 hover:text-indigo-800 dark:hover:text-indigo-200 hover:underline font-semibold">
+                  Upload Resume (No Login) &rarr;
                 </Link>
               </div>
             </div>
@@ -254,7 +254,7 @@ export const LandingPage = () => {
           <SectionHeading
             eyebrow="Platform Capabilities"
             title="Everything required for end-to-end career readiness"
-            subtitle="Explore any module or sign in to save analyses, job matches, roadmaps, and interview answers in PostgreSQL."
+            subtitle="Jump straight into any candidate tool with zero login required, or switch workspace views anytime."
           />
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -413,7 +413,7 @@ export const LandingPage = () => {
               Ready to evaluate your resume and career plan?
             </h2>
             <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-2xl mx-auto leading-relaxed">
-              Sign in with your PostgreSQL account to persist live Gemini analyses, or explore every module through the directory.
+              Upload your PDF resume to get an instant Gemini AI ATS score, keyword-linked LinkedIn &amp; Naukri searches, and matched roles — with zero candidate login required.
             </p>
 
             <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
@@ -422,14 +422,14 @@ export const LandingPage = () => {
                 onClick={handleLaunchCandidate}
                 className="px-6 py-3 rounded-xl bg-gradient-to-b from-indigo-500 to-indigo-600 hover:from-indigo-400 hover:to-indigo-500 text-white text-sm font-semibold border border-indigo-400/30 shadow-subtle transition-all"
               >
-                Launch Dashboard
+                Launch Candidate Dashboard
               </button>
 
               <Link
-                to="/login"
+                to="/resume-analyzer"
                 className="px-5 py-3 rounded-xl bg-slate-50 dark:bg-[#090D18] hover:bg-slate-100 dark:hover:bg-slate-800/80 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 text-sm font-semibold transition-colors"
               >
-                Sign In / Register
+                Analyze Resume Free
               </Link>
 
               <Link

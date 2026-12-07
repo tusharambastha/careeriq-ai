@@ -119,8 +119,8 @@ export const Footer = () => {
         <div className="pt-6 border-t border-slate-200 dark:border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
           <div>&copy; {new Date().getFullYear()} CareerIQ Platform. Academic &amp; Portfolio Project.</div>
           <div className="flex items-center gap-4 text-xs">
-            <Link to="/login" className="hover:text-slate-900 dark:hover:text-slate-200 transition-colors">
-              Sign In
+            <Link to="/resume-analyzer" className="hover:text-slate-900 dark:hover:text-slate-200 transition-colors">
+              Resume Analyzer
             </Link>
             <span className="text-slate-300 dark:text-slate-700">&bull;</span>
             <Link to="/dashboard" className="hover:text-slate-900 dark:hover:text-slate-200 transition-colors">

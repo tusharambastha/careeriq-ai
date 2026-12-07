@@ -4,7 +4,7 @@ import com.careeriq.dto.InterviewOverviewResponse;
 import com.careeriq.dto.InterviewQuestionResponse;
 import com.careeriq.dto.InterviewSubmissionResponse;
 import com.careeriq.dto.SubmitInterviewAnswerRequest;
-import com.careeriq.exception.InvalidCredentialsException;
+import com.careeriq.service.GuestUserService;
 import com.careeriq.service.InterviewPrepService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +29,7 @@ import java.util.UUID;
 public class InterviewController {
 
     private final InterviewPrepService interviewPrepService;
+    private final GuestUserService guestUserService;
 
     @GetMapping("/overview")
     public ResponseEntity<InterviewOverviewResponse> getOverview(
@@ -77,13 +78,6 @@ public class InterviewController {
     }
 
     private UUID extractUserId(Authentication authentication) {
-        if (authentication == null || authentication.getName() == null) {
-            throw new InvalidCredentialsException("Authentication required.");
-        }
-        try {
-            return UUID.fromString(authentication.getName());
-        } catch (IllegalArgumentException ex) {
-            throw new InvalidCredentialsException("Invalid authentication principal.");
-        }
+        return guestUserService.resolveUserId(authentication);
     }
 }

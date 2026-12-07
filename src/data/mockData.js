@@ -51,212 +51,164 @@ export const MOCK_USER_PROFILES = {
 export const MOCK_JOBS = [
   {
     id: "job-01",
-    title: "Senior Full-Stack Engineer — Platform",
-    company: "Linear",
-    companyLogo: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=80&auto=format&fit=crop&q=80",
-    location: "San Francisco, CA",
-    remoteType: "Remote (US/EU)",
-    salaryRange: "$165,000 - $195,000",
-    equity: "0.1% - 0.25%",
-    experienceLevel: "Senior (5+ yrs)",
-    matchScore: 96,
-    matchBreakdown: {
-      skills: 98,
-      experience: 94,
-      techStack: 96,
-      cultureFit: 92
-    },
-    postedDate: "2 days ago",
-    applicantCount: 38,
-    urgency: "High Priority",
-    description: "Linear is building the next-generation project management suite for high-performance software engineering teams. We are seeking a Senior Full-Stack Engineer to architect resilient real-time syncing sync-engines, fluid canvas interactions, and multi-tenant cloud primitives.",
+    title: "Junior Java Developer",
+    company: "TCS",
+    location: "Pune, IN",
+    remoteType: "On-site",
+    salaryRange: "₹3.5–6 LPA",
+    experienceLevel: "Junior (0-2 yrs)",
+    employmentType: "Full-time",
+    matchScore: 84,
+    matchedSkills: ["Java", "Spring Boot", "SQL", "Git"],
+    missingSkills: ["REST APIs"],
+    matchExplanation: "Strong foundation in Java, Spring Boot, and SQL matching entry-level backend delivery requirements.",
+    matchSource: "SKILL_OVERLAP",
+    postedDate: "3 days ago",
+    description: "Contribute to enterprise banking and cloud modernization microservices built on Java 17, Spring Boot, and RESTful APIs within an agile delivery squad.",
     responsibilities: [
-      "Architect and deliver responsive, high-performance web interfaces in React, TypeScript, and modern CSS primitives.",
-      "Design zero-latency optimistic UI updates backed by WebSocket streaming and indexedDB local storage.",
-      "Collaborate directly with design and product founders on micro-interactions and keyboard-first developer workflows.",
-      "Participate in high-urgency platform reliability reviews and distributed data migrations."
+      "Develop modular REST endpoints and service components using Java and Spring Boot.",
+      "Write clean relational SQL queries and assist in unit testing with JUnit.",
+      "Collaborate with senior engineers on code reviews and defect resolution."
     ],
     requirements: [
-      "5+ years building production web applications at scale with React & TypeScript.",
-      "Deep understanding of browser rendering pipelines, virtual DOM diffing, and WebGL or Canvas rendering.",
-      "Demonstrated experience with backend microservices in Node.js, Go, or Rust.",
-      "Proven track record of high code craftsmanship, automated testing, and thoughtful PR reviews."
+      "Strong core Java 17 fundamentals, OOP, and Collections API.",
+      "Working familiarity with Spring Boot, SQL databases, and Git workflows.",
+      "0-2 years of software engineering or internship experience."
     ],
-    benefits: [
-      "100% company-paid comprehensive health, dental, and vision insurance",
-      "Annual $4,000 home office and workspace stipend",
-      "Flexible PTO with mandatory 4-week annual minimum",
-      "Parental leave up to 16 weeks fully paid"
-    ],
-    tags: ["React", "TypeScript", "Node.js", "WebSockets", "GraphQL", "Real-Time"]
+    tags: ["Java", "Spring Boot", "SQL", "REST APIs", "Git"]
   },
   {
     id: "job-02",
-    title: "Lead Frontend Architect — Design Systems",
-    company: "Vercel",
-    companyLogo: "https://images.unsplash.com/photo-1607799279861-4dd421887fb3?w=80&auto=format&fit=crop&q=80",
-    location: "New York, NY",
-    remoteType: "Hybrid / Remote",
-    salaryRange: "$185,000 - $220,000",
-    equity: "0.15% - 0.35%",
-    experienceLevel: "Lead / Staff (7+ yrs)",
-    matchScore: 92,
-    matchBreakdown: {
-      skills: 94,
-      experience: 90,
-      techStack: 95,
-      cultureFit: 89
-    },
-    postedDate: "1 day ago",
-    applicantCount: 64,
-    urgency: "Featured",
-    description: "Shape the developer experience for millions of engineers globally. As Lead Frontend Architect, you will govern the Geist design system, Next.js server components integrations, and accessible micro-components.",
+    title: "React Developer",
+    company: "Zoho",
+    location: "Chennai, IN",
+    remoteType: "On-site",
+    salaryRange: "₹4–8 LPA",
+    experienceLevel: "Junior / Mid (1-3 yrs)",
+    employmentType: "Full-time",
+    matchScore: 78,
+    matchedSkills: ["React", "JavaScript", "Tailwind CSS"],
+    missingSkills: ["HTML/CSS", "REST APIs"],
+    matchExplanation: "Solid frontend match on React and Tailwind CSS; brushing up on REST integration ergonomics will strengthen readiness.",
+    matchSource: "SKILL_OVERLAP",
+    postedDate: "2 days ago",
+    description: "Craft responsive, high-speed SaaS workflows and modular UI components for millions of SMB and enterprise users across Zoho productivity applications.",
     responsibilities: [
-      "Lead the evolution of our enterprise design system across 20+ product squads.",
-      "Author rigorous accessibility (WCAG AAA) compliance tests and headless token architectures.",
-      "Partner with product leadership to standardize telemetry and edge performance benchmarking."
+      "Build accessible, reusable UI components in React and modern CSS.",
+      "Integrate REST APIs smoothly with optimistic loading and error handling.",
+      "Optimize bundle footprint and runtime rendering across browsers."
     ],
     requirements: [
-      "7+ years in frontend engineering with 3+ years driving cross-company design systems.",
-      "Deep expertise in CSS architecture, Tailwind CSS internals, AST transforms, and Tailwind variants.",
-      "Exceptional communication skills and history of technical mentorship."
+      "1-3 years building production web interfaces with React and ES6+ JavaScript.",
+      "Solid grasp of component state, responsive grids, and REST integration."
     ],
-    benefits: ["Unlimited time off", "401(k) 4% match", "Top-tier Mac hardware refresh every 18 months"],
-    tags: ["Design Systems", "React", "Next.js", "Tailwind CSS", "Accessibility"]
+    tags: ["React", "JavaScript", "Tailwind CSS", "HTML/CSS", "REST APIs"]
   },
   {
     id: "job-03",
-    title: "Staff Distributed Systems Engineer",
-    company: "Datadog",
-    companyLogo: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=80&auto=format&fit=crop&q=80",
-    location: "Boston, MA",
+    title: "Full Stack Developer",
+    company: "Infosys",
+    location: "Bengaluru, IN",
     remoteType: "Hybrid",
-    salaryRange: "$200,000 - $240,000",
-    equity: "$70,000 / yr RSU",
-    experienceLevel: "Staff (8+ yrs)",
-    matchScore: 88,
-    matchBreakdown: {
-      skills: 86,
-      experience: 92,
-      techStack: 88,
-      cultureFit: 85
-    },
+    salaryRange: "₹6–12 LPA",
+    experienceLevel: "Mid-Level (2-4 yrs)",
+    employmentType: "Full-time",
+    matchScore: 91,
+    matchedSkills: ["Java", "Spring Boot", "React", "PostgreSQL"],
+    missingSkills: ["Docker"],
+    matchExplanation: "Excellent full-stack alignment across Java/Spring Boot, PostgreSQL, and React.",
+    matchSource: "SKILL_OVERLAP",
     postedDate: "4 days ago",
-    applicantCount: 29,
-    urgency: "Normal",
-    description: "Scale our event streaming telemetry pipeline processing over 45 trillion metrics daily. You will engineer distributed log aggregators, Kafka consumers, and custom time-series databases.",
+    description: "Deliver end-to-end digital platforms combining Spring Boot microservices, PostgreSQL persistence, and modern React frontends for global enterprise clients.",
     responsibilities: [
-      "Architect horizontally scalable ingest pipelines in Go and C++.",
-      "Optimize memory allocation profiles and kernel-level network packet throughput.",
-      "Lead post-mortems and define high-availability SLA standards."
+      "Architect and maintain Spring Boot APIs and PostgreSQL JPA schemas.",
+      "Build data-driven React dashboards backed by secure REST endpoints.",
+      "Containerize microservices with Docker and support CI/CD pipelines."
     ],
     requirements: [
-      "Extensive experience with Go, Kubernetes, Kafka, and eBPF observability.",
-      "Strong background in distributed consensus algorithms (Raft, Paxos) and storage engines."
+      "2-4 years full-stack experience across Java/Spring Boot and React.",
+      "Strong relational database modeling and REST API security skills."
     ],
-    benefits: ["Comprehensive medical", "Stock purchase plan (ESPP) 15% discount", "Commuter benefits"],
-    tags: ["Go", "Kafka", "Kubernetes", "Distributed Systems", "AWS"]
+    tags: ["Java", "Spring Boot", "React", "PostgreSQL", "Docker"]
   },
   {
     id: "job-04",
-    title: "AI Product & Application Engineer",
-    company: "Anthropic Ecosystems",
-    companyLogo: "https://images.unsplash.com/photo-1620712943543-bcc4688e7485?w=80&auto=format&fit=crop&q=80",
-    location: "San Francisco, CA",
-    remoteType: "Onsite / Hybrid",
-    salaryRange: "$190,000 - $230,000",
-    equity: "Competitive Options",
-    experienceLevel: "Senior (4+ yrs)",
-    matchScore: 94,
-    matchBreakdown: {
-      skills: 95,
-      experience: 90,
-      techStack: 94,
-      cultureFit: 96
-    },
-    postedDate: "3 hours ago",
-    applicantCount: 52,
-    urgency: "Hot Role",
-    description: "Build user-facing generative AI tools, context-retrieval pipelines, and safety-guided prompt evaluation interfaces that bridge state-of-the-art LLMs with delightful user experiences.",
+    title: "Software Engineer — Payments & APIs",
+    company: "Razorpay",
+    location: "Bengaluru, IN",
+    remoteType: "Hybrid",
+    salaryRange: "₹8–16 LPA",
+    experienceLevel: "Mid-Level (2-5 yrs)",
+    employmentType: "Full-time",
+    matchScore: 87,
+    matchedSkills: ["Java", "Spring Boot", "PostgreSQL", "REST APIs"],
+    missingSkills: ["Kafka", "Redis"],
+    matchExplanation: "Core Java and PostgreSQL stack matches Razorpay backend requirements; adding Kafka and Redis caching closes the remaining gap.",
+    matchSource: "SKILL_OVERLAP",
+    postedDate: "1 day ago",
+    description: "Engineer fault-tolerant payment gateway APIs, settlement workflows, and idempotent distributed services processing millions of merchant transactions daily.",
     responsibilities: [
-      "Implement multi-turn agentic workflows and tool-calling interfaces in React and Python.",
-      "Build low-latency streaming SSE response parsers with syntax highlighting and diff viewers.",
-      "Conduct rigorous synthetic evaluation benchmarks for accuracy and prompt compliance."
+      "Build low-latency payment processing APIs in Java and Spring Boot.",
+      "Ensure strict transactional consistency across PostgreSQL, Redis, and Kafka.",
+      "Instrument distributed tracing, circuit breakers, and automated integration tests."
     ],
     requirements: [
-      "4+ years modern TypeScript/React and Python experience.",
-      "Hands-on experience with vector embeddings (Pinecone, pgvector), LangChain, or direct LLM APIs.",
-      "Strong aesthetic sensibility and attention to typography, latency, and feedback micro-states."
+      "2-5 years backend engineering with Java/Spring Boot microservices.",
+      "Experience with PostgreSQL transactions, caching, and message queues."
     ],
-    benefits: ["Full catered breakfast/lunch", "Annual learning stipend $5,000", "Health & Wellness stipend"],
-    tags: ["AI/LLM", "TypeScript", "Python", "Vector DBs", "React"]
+    tags: ["Java", "Spring Boot", "PostgreSQL", "Kafka", "Redis", "REST APIs"]
   },
   {
     id: "job-05",
-    title: "Senior Cloud Infrastructure Engineer",
-    company: "Stripe",
-    companyLogo: "https://images.unsplash.com/photo-1559526324-4b87b5e36e44?w=80&auto=format&fit=crop&q=80",
-    location: "Seattle, WA",
-    remoteType: "Remote (US)",
-    salaryRange: "$175,000 - $210,000",
-    equity: "$60,000 / yr RSU",
-    experienceLevel: "Senior (5+ yrs)",
-    matchScore: 85,
-    matchBreakdown: {
-      skills: 88,
-      experience: 85,
-      techStack: 84,
-      cultureFit: 84
-    },
-    postedDate: "5 days ago",
-    applicantCount: 41,
-    urgency: "Normal",
-    description: "Ensure 99.999% uptime for global financial transactions. You will lead Terraform infrastructure as code, zero-trust network policies, and multi-region AWS cloud deployments.",
+    title: "Senior Software Engineer — Core Platform",
+    company: "PhonePe",
+    location: "Bengaluru, IN",
+    remoteType: "On-site",
+    salaryRange: "₹18–30 LPA",
+    experienceLevel: "Senior (4-7 yrs)",
+    employmentType: "Full-time",
+    matchScore: 69,
+    matchedSkills: ["Java", "Docker"],
+    missingSkills: ["Distributed Systems", "Kafka", "Kubernetes"],
+    matchExplanation: "Core Java and containerization match well, while high-scale Kafka and Kubernetes experience are needed for senior platform ownership.",
+    matchSource: "SKILL_OVERLAP",
+    postedDate: "2 days ago",
+    description: "Lead architecture and scale engineering for UPI-grade fintech infrastructure handling ultra-high TPS financial ledger and settlement pipelines.",
     responsibilities: [
-      "Maintain and evolve multi-region Kubernetes clusters handling millions of financial events per minute.",
-      "Automate deployment guardrails, canary testing, and secret rotation pipelines.",
-      "Partner with security teams to enforce PCI-DSS level 1 compliance."
+      "Architect multi-region distributed Java services with strict consistency SLAs.",
+      "Drive latency optimization, capacity planning, and JVM performance tuning."
     ],
     requirements: [
-      "5+ years with AWS, Terraform, Kubernetes, and Linux systems internals.",
-      "Deep understanding of VPC peering, transit gateways, and IAM least-privilege policies."
+      "4-7 years building large-scale distributed backend platforms in Java.",
+      "Deep understanding of Kafka, container orchestration, and observability."
     ],
-    benefits: ["Stripe equity grant", "Parental leave 24 weeks", "Global medical coverage"],
-    tags: ["AWS", "Terraform", "Kubernetes", "Security", "CI/CD"]
+    tags: ["Java", "Distributed Systems", "Kafka", "Docker", "Kubernetes"]
   },
   {
     id: "job-06",
-    title: "Staff Product Engineer — Canvas & Collaboration",
-    company: "Figma",
-    companyLogo: "https://images.unsplash.com/photo-1581291518857-4e27b48ff24e?w=80&auto=format&fit=crop&q=80",
-    location: "San Francisco, CA",
-    remoteType: "Hybrid",
-    salaryRange: "$210,000 - $255,000",
-    equity: "Generous equity grant",
-    experienceLevel: "Staff (7+ yrs)",
-    matchScore: 89,
-    matchBreakdown: {
-      skills: 91,
-      experience: 89,
-      techStack: 90,
-      cultureFit: 86
-    },
+    title: "Software Engineer — Cloud & TypeScript",
+    company: "Microsoft",
+    location: "Redmond, WA / Remote",
+    remoteType: "Remote",
+    salaryRange: "$135,000 - $170,000",
+    experienceLevel: "Mid / Senior (3-5 yrs)",
+    employmentType: "Full-time",
+    matchScore: 93,
+    matchedSkills: ["TypeScript", "React", "Node.js", "PostgreSQL", "GraphQL"],
+    missingSkills: [],
+    matchExplanation: "High compatibility across TypeScript, React, Node.js, PostgreSQL, and GraphQL.",
+    matchSource: "SKILL_OVERLAP",
     postedDate: "1 week ago",
-    applicantCount: 77,
-    urgency: "Featured",
-    description: "Help build the multi-player creative engine of the web. Figma's canvas team pioneers real-time CRDT algorithms, WebAssembly C++ modules, and high-DPI rendering.",
+    description: "Develop collaborative full-stack developer tools and cloud telemetry features using TypeScript, React, Node.js, and distributed PostgreSQL storage.",
     responsibilities: [
-      "Develop collaborative canvas rendering pipelines using WebGL, WebAssembly, and React.",
-      "Optimize multiplayer conflict resolution and vector manipulation performance.",
-      "Mentor senior engineers on system design and maintainable software patterns."
+      "Deliver end-to-end features across React web clients and Node.js APIs.",
+      "Model high-throughput relational schemas and optimize PostgreSQL queries."
     ],
     requirements: [
-      "7+ years building interactive graphical web applications.",
-      "Experience with WebAssembly, C++, or Rust compiled to Web, alongside modern TypeScript.",
-      "Deep understanding of math for 2D graphics (matrices, bezier curves, spatial indexing)."
+      "3+ years engineering production TypeScript, React, and Node.js services.",
+      "Solid SQL / PostgreSQL performance tuning and API architecture skills."
     ],
-    benefits: ["Comprehensive healthcare", "401k match 50% up to statutory cap", "Wellness stipends"],
-    tags: ["WASM", "WebGL", "TypeScript", "CRDT", "React"]
+    tags: ["TypeScript", "React", "Node.js", "PostgreSQL", "GraphQL"]
   }
 ];
 

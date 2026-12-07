@@ -1,12 +1,7 @@
-import { API_BASE_URL, ApiError } from './authApi';
+import { API_BASE_URL, ApiError, buildAuthHeaders, getOrCreateGuestId } from './authApi';
 
-export function analyzeResumePdf({ file, jobDescription, token, onUploadProgress }) {
+export function analyzeResumePdf({ file, jobDescription, token = null, onUploadProgress }) {
   return new Promise((resolve, reject) => {
-    if (!token) {
-      reject(new ApiError('Please sign in to analyze your resume.', { status: 401 }));
-      return;
-    }
-
     const formData = new FormData();
     formData.append('file', file);
     if (jobDescription && jobDescription.trim()) {
@@ -15,7 +10,10 @@ export function analyzeResumePdf({ file, jobDescription, token, onUploadProgress
 
     const xhr = new XMLHttpRequest();
     xhr.open('POST', `${API_BASE_URL}/api/resumes/analyze`);
-    xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    xhr.setRequestHeader('X-Guest-Id', getOrCreateGuestId());
+    if (token) {
+      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    }
 
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable && typeof onUploadProgress === 'function') {
@@ -39,9 +37,7 @@ export function analyzeResumePdf({ file, jobDescription, token, onUploadProgress
 
       const message =
         (data && data.message) ||
-        (xhr.status === 401
-          ? 'Your session has expired or you are not signed in. Please sign in again.'
-          : `Resume analysis failed (HTTP ${xhr.status}).`);
+        `Resume analysis failed (HTTP ${xhr.status}).`;
 
       reject(new ApiError(message, { status: xhr.status, fieldErrors: data?.fieldErrors || null }));
     };
@@ -58,15 +54,11 @@ export function analyzeResumePdf({ file, jobDescription, token, onUploadProgress
   });
 }
 
-export async function fetchResumeHistory(token) {
-  if (!token) return [];
-
+export async function fetchResumeHistory(token = null) {
   let response;
   try {
     response = await fetch(`${API_BASE_URL}/api/resumes/history`, {
-      headers: {
-        Authorization: `Bearer ${token}`
-      }
+      headers: buildAuthHeaders(token)
     });
   } catch {
     throw new ApiError(

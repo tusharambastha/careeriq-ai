@@ -76,7 +76,7 @@ const EMPTY_MILESTONE_FORM = {
 };
 
 export const CareerRoadmapPage = () => {
-  const { roadmap: demoRoadmap, authToken, isAuthenticated, addToast } = useApp();
+  const { roadmap: demoRoadmap, authToken, canUseLiveApi, addToast } = useApp();
 
   const [liveRoadmap, setLiveRoadmap] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -115,7 +115,7 @@ export const CareerRoadmapPage = () => {
   }, []);
 
   const loadRoadmapFromBackend = useCallback(async () => {
-    if (!isAuthenticated || !authToken) return;
+    if (!canUseLiveApi) return;
     setIsLoading(true);
     setLoadError('');
     try {
@@ -129,10 +129,10 @@ export const CareerRoadmapPage = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [isAuthenticated, authToken, syncExpandedPhase]);
+  }, [canUseLiveApi, authToken, syncExpandedPhase]);
 
   useEffect(() => {
-    if (!isAuthenticated || !authToken) {
+    if (!canUseLiveApi) {
       setLiveRoadmap(null);
       setLoadError('');
       setExpandedPhaseId(
@@ -143,9 +143,10 @@ export const CareerRoadmapPage = () => {
       return;
     }
     loadRoadmapFromBackend();
-  }, [isAuthenticated, authToken, demoRoadmap.phases, loadRoadmapFromBackend]);
+  }, [canUseLiveApi, authToken, demoRoadmap.phases, loadRoadmapFromBackend]);
 
-  const activeRoadmap = isAuthenticated ? liveRoadmap : { ...demoRoadmap, phases: demoPhases };
+  const usingBackendRoadmap = canUseLiveApi && Boolean(liveRoadmap);
+  const activeRoadmap = usingBackendRoadmap ? liveRoadmap : { ...demoRoadmap, phases: demoPhases };
   const phases = (activeRoadmap?.phases || []).map((p) => ({
     ...p,
     normalizedStatus: normalizeStatus(p.status),
@@ -155,14 +156,14 @@ export const CareerRoadmapPage = () => {
 
   const completedCount = phases.filter((p) => p.normalizedStatus === 'completed').length;
   const overallProgress =
-    isAuthenticated && liveRoadmap
+    usingBackendRoadmap
       ? liveRoadmap.overallProgress ?? 0
       : phases.length > 0
         ? Math.round(phases.reduce((sum, p) => sum + (p.progress || 0), 0) / phases.length)
         : 0;
 
   const readinessScore =
-    isAuthenticated && liveRoadmap
+    usingBackendRoadmap
       ? liveRoadmap.overallReadinessScore ?? 0
       : demoRoadmap.overallReadinessScore;
 
@@ -320,12 +321,12 @@ export const CareerRoadmapPage = () => {
     const isDone = normalizeStatus(phase.status) === 'completed';
     const nextDemoStatus = isDone ? 'in-progress' : 'completed';
 
-    if (!isAuthenticated) {
+    if (!canUseLiveApi) {
       setDemoPhases((prev) =>
         prev.map((p) => {
           if (p.id === phase.id) {
             const nextProg = isDone ? 50 : 100;
-            addToast(`Demo preview: Milestone updated to ${nextDemoStatus.toUpperCase()}`, 'info');
+            addToast(`Preview: Milestone updated to ${nextDemoStatus.toUpperCase()}`, 'info');
             return { ...p, status: nextDemoStatus, progress: nextProg };
           }
           return p;
@@ -352,7 +353,7 @@ export const CareerRoadmapPage = () => {
   };
 
   const handleDeleteMilestone = async (milestoneId) => {
-    if (!isAuthenticated) return;
+    if (!canUseLiveApi) return;
     setIsSaving(true);
     try {
       const updated = await deleteMilestoneApi(authToken, milestoneId);
@@ -367,7 +368,7 @@ export const CareerRoadmapPage = () => {
   };
 
   const handleToggleTask = async (task) => {
-    if (!isAuthenticated) return;
+    if (!canUseLiveApi) return;
     setIsSaving(true);
     try {
       const updated = await updateRoadmapTaskApi(authToken, task.id, {
@@ -383,7 +384,7 @@ export const CareerRoadmapPage = () => {
 
   const handleAddTask = async (e, milestoneId) => {
     e.preventDefault();
-    if (!isAuthenticated) return;
+    if (!canUseLiveApi) return;
     const title = (taskDrafts[milestoneId] || '').trim();
     if (!title) return;
 
@@ -401,7 +402,7 @@ export const CareerRoadmapPage = () => {
   };
 
   const handleDeleteTask = async (taskId) => {
-    if (!isAuthenticated) return;
+    if (!canUseLiveApi) return;
     setIsSaving(true);
     try {
       const updated = await deleteRoadmapTaskApi(authToken, taskId);
@@ -441,7 +442,7 @@ export const CareerRoadmapPage = () => {
 
   const displayRoadmap = activeRoadmap;
 
-  if (isAuthenticated && loadError && !liveRoadmap) {
+  if (canUseLiveApi && loadError && !liveRoadmap) {
     return (
       <div className="ciq-card border-rose-200 dark:border-rose-500/30 p-6 space-y-4">
         <div className="flex items-start gap-3">
@@ -460,22 +461,16 @@ export const CareerRoadmapPage = () => {
             <RefreshCw className="w-3.5 h-3.5" />
             Retry
           </button>
-          <Link
-            to="/login"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold transition-colors"
-          >
-            Sign In Again
-          </Link>
         </div>
       </div>
     );
   }
 
-  if (isAuthenticated && (!liveRoadmap || isLoading)) {
+  if (canUseLiveApi && (!liveRoadmap || isLoading)) {
     return <PageSkeleton cards={4} />;
   }
 
-  if (isAuthenticated && liveRoadmap && !liveRoadmap.configured) {
+  if (canUseLiveApi && liveRoadmap && !liveRoadmap.configured) {
     return (
       <div className="space-y-6">
         <PageHeader
@@ -618,23 +613,6 @@ export const CareerRoadmapPage = () => {
 
   return (
     <div className="space-y-7">
-      {!isAuthenticated && (
-        <StatusNotice
-          tone="warning"
-          title="Demo Preview Mode"
-          action={
-            <Link
-              to="/login"
-              className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold inline-block"
-            >
-              Sign In
-            </Link>
-          }
-        >
-          Changes here are temporary. Sign in to persist your career goals, milestones, and learning tasks in PostgreSQL.
-        </StatusNotice>
-      )}
-
       {/* 1. Header */}
       <PageHeader
         tinted
@@ -645,10 +623,10 @@ export const CareerRoadmapPage = () => {
         badge={
           <>
             <Compass className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-            <span>{isAuthenticated ? 'Live PostgreSQL Roadmap' : 'Preview Roadmap'}</span>
+            <span>{usingBackendRoadmap ? 'Saved Roadmap' : 'Preview Roadmap'}</span>
           </>
         }
-        badgeTone={isAuthenticated ? 'emerald' : 'violet'}
+        badgeTone={usingBackendRoadmap ? 'emerald' : 'violet'}
         title="Career Roadmap"
         subtitle={`Structured skill progression from ${displayRoadmap?.currentRole || 'Current Role'} to ${displayRoadmap?.targetRole || 'Target Role'}.`}
         actions={
@@ -660,7 +638,7 @@ export const CareerRoadmapPage = () => {
               </span>
             </div>
 
-            {isAuthenticated && (
+            {usingBackendRoadmap && (
               <>
                 <button
                   type="button"
@@ -710,7 +688,7 @@ export const CareerRoadmapPage = () => {
             <span className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1 block">
               {completedCount} / {phases.length}
             </span>
-            {isAuthenticated && liveRoadmap && liveRoadmap.totalTasks > 0 && (
+            {usingBackendRoadmap && liveRoadmap.totalTasks > 0 && (
               <span className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 block">
                 {liveRoadmap.completedTasks} / {liveRoadmap.totalTasks} learning tasks
               </span>

@@ -2,10 +2,10 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { analyzeResumePdf, fetchResumeHistory } from '../services/resumeApi';
+import { buildPortalLinksForResume } from '../utils/jobPortalLinks';
 import {
   ScoreRing,
   ProgressBar,
-  StatusNotice,
   SectionHeading,
 } from '../components/ui/DesignSystem';
 import {
@@ -21,7 +21,8 @@ import {
   ArrowRight,
   Sparkles,
   FileCheck2,
-  Lock,
+  ExternalLink,
+  Search,
   History,
   ChevronRight,
 } from 'lucide-react';
@@ -52,7 +53,7 @@ const PROCESS_STEPS = [
 ];
 
 export const ResumeAnalyzer = () => {
-  const { authToken, isAuthenticated, addToast } = useApp();
+  const { authToken, canUseLiveApi, addToast } = useApp();
 
   const [selectedFile, setSelectedFile] = useState(null);
   const [dragOver, setDragOver] = useState(false);
@@ -74,7 +75,7 @@ export const ResumeAnalyzer = () => {
 
   useEffect(() => {
     let cancelled = false;
-    if (!isAuthenticated || !authToken) {
+    if (!canUseLiveApi) {
       setHistory([]);
       return undefined;
     }
@@ -99,7 +100,7 @@ export const ResumeAnalyzer = () => {
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated, authToken]);
+  }, [canUseLiveApi, authToken]);
 
   const formatFileSize = (bytes) => {
     if (!bytes && bytes !== 0) return '';
@@ -178,13 +179,6 @@ export const ResumeAnalyzer = () => {
   const handleAnalyzeResume = async () => {
     setFileError('');
     setApiError('');
-
-    if (!isAuthenticated || !authToken) {
-      const msg = 'Please sign in first to analyze your PDF resume.';
-      setApiError(msg);
-      addToast(msg, 'warning');
-      return;
-    }
 
     if (!selectedFile) {
       const msg = 'Please select a PDF resume file first.';
@@ -342,23 +336,6 @@ export const ResumeAnalyzer = () => {
                   </span>
                 )}
               </div>
-
-              {!isAuthenticated && (
-                <StatusNotice
-                  tone="warning"
-                  title="Sign in required for Live AI Resume Analysis"
-                  action={
-                    <Link
-                      to="/login"
-                      className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold inline-block"
-                    >
-                      Sign In
-                    </Link>
-                  }
-                >
-                  Authenticated JWT APIs save analyses and history to your PostgreSQL account.
-                </StatusNotice>
-              )}
 
               <div
                 onDragOver={(e) => {
@@ -640,6 +617,82 @@ export const ResumeAnalyzer = () => {
                     ) : (
                       <p className="text-xs text-slate-500 dark:text-slate-400">No explicit skills list extracted.</p>
                     )}
+
+                    {(() => {
+                      const portalLinks = buildPortalLinksForResume({
+                        skillsDetected: analysisResult.skillsDetected,
+                        jobDescription,
+                      });
+                      return (
+                        <div className="pt-4 mt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                                <Search className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                                <span>Live Job Portal Search Links</span>
+                              </h4>
+                              <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                                Search jobs using extracted keywords ({portalLinks.combinedQuery}) directly on LinkedIn and Naukri.com.
+                              </p>
+                            </div>
+
+                            <div className="flex items-center gap-2 flex-wrap shrink-0">
+                              <a
+                                href={portalLinks.linkedInCombinedUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0A66C2] hover:bg-[#004182] text-white text-xs font-semibold shadow-subtle transition-colors"
+                              >
+                                <span>Search LinkedIn</span>
+                                <ExternalLink className="w-3.5 h-3.5" />
+                              </a>
+                              <a
+                                href={portalLinks.naukriCombinedUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-subtle transition-colors"
+                              >
+                                <span>Search Naukri.com</span>
+                                <ExternalLink className="w-3.5 h-3.5" />
+                              </a>
+                            </div>
+                          </div>
+
+                          {portalLinks.keywordLinks.length > 0 && (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                              {portalLinks.keywordLinks.slice(0, 6).map((item) => (
+                                <div
+                                  key={item.keyword}
+                                  className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#090D18] border border-slate-200 dark:border-slate-800 text-xs"
+                                >
+                                  <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">
+                                    {item.keyword}
+                                  </span>
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    <a
+                                      href={item.linkedInUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-500/30 font-semibold text-[11px] hover:underline"
+                                    >
+                                      LinkedIn
+                                    </a>
+                                    <a
+                                      href={item.naukriUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30 font-semibold text-[11px] hover:underline"
+                                    >
+                                      Naukri
+                                    </a>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
               )}
@@ -743,7 +796,7 @@ export const ResumeAnalyzer = () => {
       )}
 
       {/* 4. Saved Analysis History */}
-      {isAuthenticated && (
+      {canUseLiveApi && (
         <section aria-label="Analysis History" className="ciq-card p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">

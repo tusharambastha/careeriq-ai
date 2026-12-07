@@ -18,6 +18,7 @@ import {
   MessageSquare,
   ShieldCheck,
 } from 'lucide-react';
+import { CompanyLogo } from '../components/CompanyLogo';
 
 const ALLOWED_EXTENSIONS = ['.pdf'];
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -27,6 +28,7 @@ export const CandidateDashboard = () => {
     user,
     authToken,
     isAuthenticated,
+    canUseLiveApi,
     jobs,
     liveJobs,
     syncLiveJobs,
@@ -43,7 +45,6 @@ export const CandidateDashboard = () => {
   } = useApp();
 
   const [dragOver, setDragOver] = useState(false);
-  const [logoFailedIds, setLogoFailedIds] = useState({});
   const fileInputRef = useRef(null);
 
   const [liveResumes, setLiveResumes] = useState([]);
@@ -52,7 +53,7 @@ export const CandidateDashboard = () => {
 
   useEffect(() => {
     let cancelled = false;
-    if (!isAuthenticated || !authToken) {
+    if (!canUseLiveApi) {
       setLiveResumes([]);
       setLiveRoadmap(null);
       return undefined;
@@ -76,39 +77,43 @@ export const CandidateDashboard = () => {
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated, authToken]);
+  }, [canUseLiveApi, authToken]);
 
-  const activeJobsSource = isAuthenticated ? liveJobs : jobs;
+  const usingBackendJobs = canUseLiveApi && liveJobs.length > 0;
+  const usingBackendResumes = canUseLiveApi && liveResumes.length > 0;
+  const usingBackendRoadmap = canUseLiveApi && Boolean(liveRoadmap);
+
+  const activeJobsSource = usingBackendJobs ? liveJobs : jobs;
   const topJobs = [...activeJobsSource]
     .sort((a, b) => (b.matchScore ?? 0) - (a.matchScore ?? 0))
     .slice(0, 3);
   const highMatchCount = activeJobsSource.filter((j) => (j.matchScore ?? 0) >= 90).length;
   const topMatchScore = topJobs.length > 0 ? (topJobs[0].matchScore ?? 0) : 0;
 
-  const latestLiveResume = liveResumes.length > 0 ? liveResumes[0] : null;
-  const displayResumeScore = isAuthenticated
+  const latestLiveResume = usingBackendResumes ? liveResumes[0] : null;
+  const displayResumeScore = canUseLiveApi
     ? (latestLiveResume?.score ?? 0)
     : resumeData.atsCompatibilityScore;
-  const displayResumeName = isAuthenticated
+  const displayResumeName = canUseLiveApi
     ? (latestLiveResume?.fileName || 'No resume analyzed yet')
     : resumeData.fileName;
-  const displayResumeSub = isAuthenticated
+  const displayResumeSub = canUseLiveApi
     ? latestLiveResume
       ? `${latestLiveResume.wordCount} words · ${latestLiveResume.modelUsed}`
-      : 'Upload a PDF to run real Gemini analysis'
+      : 'Upload a PDF to run instant Gemini AI analysis'
     : `${resumeData.fileSize} · Updated ${resumeData.analyzedAt}`;
-  const displayWeaknesses = isAuthenticated
+  const displayWeaknesses = usingBackendResumes
     ? (latestLiveResume?.weaknesses || []).map((w) => ({ term: w }))
     : resumeData.missingKeywords;
 
-  const activePhasesList = isAuthenticated ? (liveRoadmap?.phases || []) : roadmap.phases;
-  const completedPhasesCount = isAuthenticated
+  const activePhasesList = usingBackendRoadmap ? (liveRoadmap?.phases || []) : roadmap.phases;
+  const completedPhasesCount = usingBackendRoadmap
     ? (liveRoadmap?.completedMilestones ?? 0)
     : roadmap.phases.filter((phase) => phase.status === 'completed').length;
-  const totalPhasesCount = isAuthenticated
+  const totalPhasesCount = usingBackendRoadmap
     ? (liveRoadmap?.totalMilestones ?? 0)
     : roadmap.phases.length;
-  const displayReadinessScore = isAuthenticated
+  const displayReadinessScore = usingBackendRoadmap
     ? (liveRoadmap?.overallReadinessScore ?? 0)
     : roadmap.overallReadinessScore;
   const activePhase =
@@ -117,40 +122,40 @@ export const CandidateDashboard = () => {
     ) || activePhasesList[0];
 
   const stageCounts = {
-    saved: isAuthenticated
+    saved: usingBackendJobs
       ? liveJobs.filter((j) => j.saved).length
       : applications.filter((a) => a.stage === 'saved').length,
-    applied: isAuthenticated
+    applied: usingBackendJobs
       ? liveJobs.filter((j) => j.applied).length
       : applications.filter((a) => a.stage === 'applied').length,
-    interviewing: isAuthenticated ? 0 : applications.filter((a) => a.stage === 'interviewing').length,
-    offered: isAuthenticated ? 0 : applications.filter((a) => a.stage === 'offered').length,
+    interviewing: usingBackendJobs ? 0 : applications.filter((a) => a.stage === 'interviewing').length,
+    offered: usingBackendJobs ? 0 : applications.filter((a) => a.stage === 'offered').length,
   };
 
   const isJobSaved = (job) =>
-    isAuthenticated ? Boolean(job.saved) : savedJobIds.includes(job.id);
+    usingBackendJobs ? Boolean(job.saved) : savedJobIds.includes(job.id);
 
   const isJobApplied = (job) =>
-    isAuthenticated
+    usingBackendJobs
       ? Boolean(job.applied)
       : applications.some((app) => app.jobId === job.id && app.stage !== 'saved');
 
   const handleToggleSave = async (jobId) => {
-    if (!isAuthenticated) {
+    if (!usingBackendJobs) {
       toggleSaveJob(jobId);
       return;
     }
     try {
       const updated = await toggleSaveJobApi(authToken, jobId);
       syncLiveJobs((prev) => prev.map((j) => (j.id === jobId ? updated : j)));
-      addToast(updated.saved ? 'Job saved to your account' : 'Job removed from saved list', 'success');
+      addToast(updated.saved ? 'Job saved to your workspace' : 'Job removed from saved list', 'success');
     } catch (err) {
       addToast(err.message || 'Unable to update saved job.', 'error');
     }
   };
 
   const handleApply = async (jobId) => {
-    if (!isAuthenticated) {
+    if (!usingBackendJobs) {
       applyForJob(jobId);
       return;
     }
@@ -180,9 +185,9 @@ export const CandidateDashboard = () => {
     if (!file) return;
     const lowerName = file.name.toLowerCase();
 
-    if (isAuthenticated) {
+    if (canUseLiveApi) {
       if (!lowerName.endsWith('.pdf')) {
-        addToast('Real backend Resume Analyzer accepts PDF (.pdf) files only.', 'error');
+        addToast('Resume Analyzer accepts PDF (.pdf) files only.', 'error');
         return;
       }
       if (file.size === 0 || file.size > MAX_FILE_SIZE_BYTES) {
@@ -193,7 +198,7 @@ export const CandidateDashboard = () => {
       try {
         const result = await analyzeResumePdf({ file, token: authToken });
         setLiveResumes((prev) => [result, ...prev]);
-        addToast('Resume analyzed and saved to PostgreSQL!', 'success');
+        addToast('Resume analyzed with Gemini AI and saved!', 'success');
       } catch (err) {
         addToast(err.message || 'Resume analysis failed.', 'error');
       } finally {
@@ -234,7 +239,7 @@ export const CandidateDashboard = () => {
     e.target.value = '';
   };
 
-  const liveTrackedJobs = isAuthenticated
+  const liveTrackedJobs = usingBackendJobs
     ? liveJobs.filter((j) => j.applied || j.saved).slice(0, 3)
     : [];
 
@@ -259,13 +264,9 @@ export const CandidateDashboard = () => {
                     Welcome back, {user.name}
                   </p>
                   <span
-                    className={`text-[10px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
-                      isAuthenticated
-                        ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30'
-                        : 'bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-500/30'
-                    }`}
+                    className="text-[10px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full border bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30"
                   >
-                    {isAuthenticated ? 'Live Account' : 'Demo Preview'}
+                    {isAuthenticated ? 'Signed In' : 'No-Login AI Workspace'}
                   </span>
                 </div>
                 <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 truncate mt-0.5">
@@ -311,7 +312,7 @@ export const CandidateDashboard = () => {
                     score={displayResumeScore}
                     size={68}
                     strokeWidth={6}
-                    label={isAuthenticated ? 'Score' : 'ATS'}
+                    label={canUseLiveApi ? 'ATS Score' : 'ATS'}
                   />
                   <div className="min-w-0">
                     <h2 className="text-sm font-bold text-slate-900 dark:text-white">Quick Resume Check</h2>
@@ -364,8 +365,7 @@ export const CandidateDashboard = () => {
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 inline-flex items-center gap-1">
                       <ShieldCheck className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                       <span>
-                        PDF only (.pdf) &middot; Max 5 MB &middot;{' '}
-                        {isAuthenticated ? 'Saves to PostgreSQL' : 'Preview check'}
+                        PDF only (.pdf) &middot; Max 5 MB &middot; Instant Gemini AI ATS Score
                       </span>
                     </p>
                   </div>
@@ -389,13 +389,9 @@ export const CandidateDashboard = () => {
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">Resume Score</span>
               <span
-                className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
-                  isAuthenticated
-                    ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30'
-                    : 'bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-500/30'
-                }`}
+                className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30"
               >
-                {isAuthenticated ? 'Live' : 'Demo'}
+                {usingBackendResumes ? 'Saved' : 'ATS Ready'}
               </span>
             </div>
             <div className="flex items-baseline gap-1">
@@ -492,7 +488,6 @@ export const CandidateDashboard = () => {
           {topJobs.map((job) => {
             const isSaved = isJobSaved(job);
             const applied = isJobApplied(job);
-            const logoFailed = logoFailedIds[job.id];
             const displayTags = job.tags || job.requiredSkills || [];
 
             return (
@@ -503,20 +498,7 @@ export const CandidateDashboard = () => {
                 <div className="space-y-3.5">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      {job.companyLogo && !logoFailed ? (
-                        <img
-                          src={job.companyLogo}
-                          alt={job.company}
-                          onError={() =>
-                            setLogoFailedIds((prev) => ({ ...prev, [job.id]: true }))
-                          }
-                          className="w-10 h-10 rounded-xl object-cover border border-slate-300 dark:border-slate-700 shrink-0"
-                        />
-                      ) : (
-                        <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-200 dark:border-indigo-500/30 text-indigo-700 dark:text-indigo-300 font-bold text-sm flex items-center justify-center shrink-0">
-                          {job.company?.charAt(0) || 'C'}
-                        </div>
-                      )}
+                      <CompanyLogo company={job.company} size="md" />
                       <div className="min-w-0">
                         <p className="text-xs font-semibold text-slate-600 dark:text-slate-400 truncate">
                           {job.company}
@@ -609,7 +591,7 @@ export const CandidateDashboard = () => {
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className="text-lg font-bold text-slate-900 dark:text-white">Your Application Pipeline</h2>
-              {(!isAuthenticated || liveTrackedJobs.length === 0) && (
+              {liveTrackedJobs.length === 0 && (
                 <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30">
                   Tracker Sample Preview
                 </span>

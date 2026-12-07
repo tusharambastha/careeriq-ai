@@ -9,6 +9,7 @@ import com.careeriq.entity.User;
 import com.careeriq.exception.ForbiddenOperationException;
 import com.careeriq.exception.GlobalExceptionHandler;
 import com.careeriq.security.JwtAuthenticationFilter;
+import com.careeriq.service.GuestUserService;
 import com.careeriq.service.JobMatchingService;
 import com.careeriq.service.JwtService;
 import org.junit.jupiter.api.Test;
@@ -49,6 +50,19 @@ class JobControllerTest {
     @MockitoBean
     private JobMatchingService jobMatchingService;
 
+    @MockitoBean
+    private GuestUserService guestUserService;
+
+    private void stubUserIdResolution(UUID defaultGuestId) {
+        when(guestUserService.resolveUserId(any())).thenAnswer(invocation -> {
+            org.springframework.security.core.Authentication auth = invocation.getArgument(0);
+            if (auth != null && auth.getName() != null && !"anonymousUser".equalsIgnoreCase(auth.getName())) {
+                return UUID.fromString(auth.getName());
+            }
+            return defaultGuestId;
+        });
+    }
+
     private String tokenFor(UUID userId, Role role) {
         User user = User.builder()
                 .id(userId)
@@ -61,20 +75,48 @@ class JobControllerTest {
     }
 
     @Test
-    void endpointsRequireAuthentication() throws Exception {
+    void guestUserCanListAndMatchJobsWithoutAuthentication() throws Exception {
+        UUID guestId = UUID.randomUUID();
+        stubUserIdResolution(guestId);
+
+        JobListingResponse job = JobListingResponse.builder()
+                .id(UUID.randomUUID())
+                .title("Full Stack Developer")
+                .company("Razorpay")
+                .location("Bengaluru, IN")
+                .remoteType("Hybrid")
+                .salaryRange("₹8–16 LPA")
+                .experienceLevel("Mid (2-4 yrs)")
+                .description("Build scalable APIs")
+                .requiredSkills(List.of("Java", "Spring Boot"))
+                .matchScore(90)
+                .build();
+
+        when(jobMatchingService.listJobsForUser(guestId)).thenReturn(List.of(job));
+        when(jobMatchingService.matchJobsForUser(eq(guestId), any())).thenReturn(
+                JobMatchSummaryResponse.builder()
+                        .jobs(List.of(job))
+                        .skillsUsed(List.of("Java", "Spring Boot"))
+                        .matchSource("SKILL_OVERLAP")
+                        .build()
+        );
+
         mockMvc.perform(get("/api/jobs"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].company").value("Razorpay"));
 
         mockMvc.perform(post("/api/jobs/match")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.jobs[0].matchScore").value(90));
     }
 
     @Test
     void authenticatedUserCanListAndMatchJobs() throws Exception {
         UUID userId = UUID.randomUUID();
         String token = tokenFor(userId, Role.CANDIDATE);
+        stubUserIdResolution(userId);
 
         JobListingResponse job = JobListingResponse.builder()
                 .id(UUID.randomUUID())
@@ -121,6 +163,7 @@ class JobControllerTest {
     void candidateForbiddenFromCreatingJob() throws Exception {
         UUID userId = UUID.randomUUID();
         String token = tokenFor(userId, Role.CANDIDATE);
+        stubUserIdResolution(userId);
 
         when(jobMatchingService.createJob(eq(userId), any()))
                 .thenThrow(new ForbiddenOperationException("Only recruiter accounts can publish new job postings."));

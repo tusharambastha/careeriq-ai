@@ -52,6 +52,12 @@ public class JobPosting {
     @Column(name = "experience_level", nullable = false, length = 80)
     private String experienceLevel;
 
+    @Column(name = "employment_type", length = 60)
+    private String employmentType;
+
+    @Column(name = "posted_date", length = 60)
+    private String postedDate;
+
     @Column(columnDefinition = "TEXT", nullable = false)
     private String description;
 

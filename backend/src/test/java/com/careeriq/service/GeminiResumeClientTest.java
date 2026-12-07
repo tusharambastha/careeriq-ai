@@ -252,4 +252,83 @@ class GeminiResumeClientTest {
             server.stop(0);
         }
     }
+
+    @Test
+    void retriesWithAccessibleFallbackModelWhenPrimaryReturns503() throws Exception {
+        String modelJson = """
+                {
+                  "score": 87,
+                  "scoreExplanation": "Recovered cleanly via fallback model.",
+                  "overallImpression": "Strong Java backend resume.",
+                  "strengths": ["Spring Boot", "PostgreSQL"],
+                  "weaknesses": ["Add metrics"],
+                  "concreteFixes": ["1", "2", "3", "4", "5"],
+                  "skillsDetected": ["Java", "Spring Boot"]
+                }
+                """;
+        String geminiApiPayload = jsonMapper.writeValueAsString(
+                java.util.Map.of(
+                        "candidates", java.util.List.of(
+                                java.util.Map.of(
+                                        "content", java.util.Map.of(
+                                                "parts", java.util.List.of(java.util.Map.of("text", modelJson))
+                                        )
+                                )
+                        )
+                )
+        );
+        String modelsListPayload = """
+                {
+                  "models": [
+                    {"name": "models/gemini-2.5-flash-lite", "supportedGenerationMethods": ["generateContent"]},
+                    {"name": "models/gemini-2.5-flash", "supportedGenerationMethods": ["generateContent"]}
+                  ]
+                }
+                """;
+
+        HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
+        server.createContext("/v1beta/models", exchange -> {
+            String path = exchange.getRequestURI().getPath();
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            if ("GET".equals(exchange.getRequestMethod()) && "/v1beta/models".equals(path)) {
+                byte[] bytes = modelsListPayload.getBytes(StandardCharsets.UTF_8);
+                exchange.sendResponseHeaders(200, bytes.length);
+                try (OutputStream os = exchange.getResponseBody()) {
+                    os.write(bytes);
+                }
+            } else if (path.contains("gemini-2.5-flash-lite:generateContent")) {
+                byte[] bytes = "{\"error\":{\"message\":\"This model is currently experiencing high demand.\"}}".getBytes(StandardCharsets.UTF_8);
+                exchange.sendResponseHeaders(503, bytes.length);
+                try (OutputStream os = exchange.getResponseBody()) {
+                    os.write(bytes);
+                }
+            } else if (path.contains("gemini-2.5-flash:generateContent")) {
+                byte[] bytes = geminiApiPayload.getBytes(StandardCharsets.UTF_8);
+                exchange.sendResponseHeaders(200, bytes.length);
+                try (OutputStream os = exchange.getResponseBody()) {
+                    os.write(bytes);
+                }
+            } else {
+                exchange.sendResponseHeaders(404, 0);
+                exchange.getResponseBody().close();
+            }
+        });
+        server.start();
+
+        try {
+            String baseUrl = "http://localhost:" + server.getAddress().getPort();
+            GeminiResumeClient client = new GeminiResumeClient(
+                    "test-secret-api-key",
+                    "gemini-2.5-flash-lite",
+                    baseUrl,
+                    jsonMapper
+            );
+
+            GeminiResumeFeedback feedback = client.analyzeResume("Java Spring Boot resume", null);
+            assertThat(feedback.getScore()).isEqualTo(87);
+            assertThat(client.getModelName()).isEqualTo("gemini-2.5-flash-lite");
+        } finally {
+            server.stop(0);
+        }
+    }
 }

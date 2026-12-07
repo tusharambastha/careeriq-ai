@@ -33,6 +33,10 @@ public class CreateJobRequest {
     @NotBlank(message = "Experience level is required")
     private String experienceLevel;
 
+    private String employmentType;
+
+    private String postedDate;
+
     @NotBlank(message = "Job description is required")
     private String description;
 

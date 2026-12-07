@@ -188,6 +188,8 @@ public class JobMatchingService {
                 .remoteType(request.getRemoteType().trim())
                 .salaryRange(request.getSalaryRange().trim())
                 .experienceLevel(request.getExperienceLevel().trim())
+                .employmentType(hasText(request.getEmploymentType()) ? request.getEmploymentType().trim() : "Full-time")
+                .postedDate(hasText(request.getPostedDate()) ? request.getPostedDate().trim() : "Just posted")
                 .description(request.getDescription().trim())
                 .requiredSkills(cleanList(request.getRequiredSkills()))
                 .responsibilities(cleanList(request.getResponsibilities()))
@@ -354,6 +356,10 @@ public class JobMatchingService {
         return map;
     }
 
+    private boolean hasText(String value) {
+        return value != null && !value.isBlank();
+    }
+
     private User loadUser(UUID userId) {
         return userRepository.findById(userId)
                 .orElseThrow(() -> new InvalidCredentialsException("Authenticated user account was not found."));
@@ -373,6 +379,8 @@ public class JobMatchingService {
                 .remoteType(job.getRemoteType())
                 .salaryRange(job.getSalaryRange())
                 .experienceLevel(job.getExperienceLevel())
+                .employmentType(hasText(job.getEmploymentType()) ? job.getEmploymentType() : "Full-time")
+                .postedDate(hasText(job.getPostedDate()) ? job.getPostedDate() : "Recently posted")
                 .description(job.getDescription())
                 .requiredSkills(job.getRequiredSkills())
                 .responsibilities(job.getResponsibilities())
